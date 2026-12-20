@@ -299,7 +299,7 @@ def upgrade_html(html_bytes: bytes) -> bytes:
 
 def validate_inline_js(html_bytes: bytes):
     html = html_bytes.decode('utf-8')
-    scripts = re.findall(r'<script\\b[^>]*>(.*?)</script\\s*>', html, flags=re.IGNORECASE | re.DOTALL)
+    scripts = re.findall(r'<script\b[^>]*>(.*?)</script\s*>', html, flags=re.IGNORECASE | re.DOTALL)
     with tempfile.TemporaryDirectory(prefix='rtxfjp-js-check-') as tmp:
         for index, source in enumerate(scripts):
             path = Path(tmp) / ('inline-%02d.js' % index)
