@@ -1,4 +1,4 @@
 {
-  "version": "2.3.0",
-  "notes": "• Timers support seconds (30s, 1m, 5m…) and custom values like 45s, 3m, 1.5h\n• Event Host, whitelist public window, and role grants all use the new duration picker\n• Timer panel shows live countdown (seconds precision)\n• Checks due timers every 5 seconds\n• Includes 2.2.0 station-only config + player roster search"
+  "version": "2.4.0",
+  "notes": "• Config applies ONLY the keys you choose (Weekly / Scraprun / whitelist / custom) — no fleet dump\n• Target server dropdown separate from JSON view\n• Weekly Structures: full parkour list → apply/remove CustomGamemodes.1200_Full_Weekly_Parkour\n• Scraprun list → apply/remove trapbundleguid only\n• Add/remove any single config string\n• Roles by username (Players-tab style) via user_roles API — works without existing roles\n• Timers still support 30s and custom durations"
 }
