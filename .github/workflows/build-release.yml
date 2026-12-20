@@ -1,0 +1,47 @@
+name: Build personal app release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "tools/build_release.py"
+      - ".github/workflows/build-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: personal-app-release
+  cancel-in-progress: false
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and verify resources.neu
+        run: python tools/build_release.py
+
+      - name: Commit release files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add resources.neu update.json
+          if git diff --cached --quiet; then
+            echo "Release files are already up to date."
+          else
+            git commit -m "Build personal app release"
+            git push origin HEAD:main
+          fi
