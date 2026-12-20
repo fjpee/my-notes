@@ -333,9 +333,9 @@ def upgrade_orion_dashboard(html_bytes: bytes) -> bytes:
         # Apply safe incremental fixes even when the dashboard's main upgrade marker exists.
         html = html.replace('const players=allStations.reduce((sum,s)=>sum+Math.max(0,Number(s.player_count||s.players||0)),0);',
                             'const players=online.reduce((sum,s)=>sum+Math.max(0,Number(s.player_count??s.players??0)),0);', 1)
-        html = html.replace('id=\\\"odcPlayers\\\" hidden', 'id=\\\"odcPlayerLookup\\\" hidden', 1)
-        html = html.replace('const target=$(\\\"#odc\\\"+name.charAt(0).toUpperCase()+name.slice(1));if(target)target.hidden=false;',
-                            'const target=$(name===\\\"players\\\"?\\\"#odcPlayerLookup\\\":\\\"#odc\\\"+name.charAt(0).toUpperCase()+name.slice(1));if(target)target.hidden=false;', 1)
+        html = html.replace('id="odcPlayers" hidden', 'id="odcPlayerLookup" hidden', 1)
+        html = html.replace('const target=$("#odc"+name.charAt(0).toUpperCase()+name.slice(1));if(target)target.hidden=false;',
+                            'const target=$(name==="players"?"#odcPlayerLookup":"#odc"+name.charAt(0).toUpperCase()+name.slice(1));if(target)target.hidden=false;', 1)
         if "RTXFJP_LIVE_FLEET_REFRESH_371" not in html:
             live_anchor = "  initControlCentre();"
             if html.count(live_anchor) != 1:
