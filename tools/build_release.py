@@ -1209,26 +1209,7 @@ def upgrade_le_scripts_v104(html_bytes: bytes) -> bytes:
     marker = "RTXFJP_LE_SCRIPTS_104"
     if marker in html:
         return html_bytes
-    cursor = 0
-    found = 0
-    while True:
-        start = html.find("const leScripts = ", cursor)
-        if start < 0:
-            break
-        data_start = start + len("const leScripts = ")
-        data_end = html.find(";\\n    function show(){", data_start)
-        if data_end < 0:
-            raise ValueError("Could not find the end of an LE Scripts data block")
-        scripts = json.loads(html[data_start:data_end])
-        for item in scripts:
-            code = item[4].strip()
-            if not code.startswith("function BeginPlay()"):
-                item[4] = "function BeginPlay()\\n" + "\\n".join("    " + line if line else "" for line in code.splitlines()) + "\\nend"
-        encoded = json.dumps(scripts, ensure_ascii=False).replace("</", "<\\\\/")
-        html = html[:data_start] + encoded + html[data_end:]
-        cursor = data_start + len(encoded)
-        found += 1
-    if not found:
+    if "const leScripts = " not in html:
         raise ValueError("Could not find the LE Scripts data for the 1.0.4 upgrade")
     additions = [
         ["Sliding door with trigger", "Physical Builds", "A physical trigger opens and closes a sliding door.", "Create a visible door mesh and add a MovableComponent to it. Add a separate invisible box with a PhysicalComponent set to Trigger / OverlapOnlyPlayer. Assign both component references below. Set the open position in world coordinates.", "local door: MovableComponent = yourDoorMovableComponent\nlocal trigger: PhysicalComponent = yourDoorTriggerPhysicalComponent\nlocal closedPosition = door:getBeginPlayLocation()\nlocal openPosition = closedPosition + Vector.new(0, 0, 250)\nlocal isOpen = false\n\ndoor:setTranslationSpeed(250)\ntrigger.onOverlapByPlayerServer:Listen(function(playerIndex)\n    isOpen = not isOpen\n    door:setTranslationTarget(isOpen and openPosition or closedPosition)\n    door:setIsTranslating(true)\nend)"],
@@ -1252,10 +1233,18 @@ def upgrade_le_scripts_v104(html_bytes: bytes) -> bytes:
         code = item[4].strip()
         if not code.startswith("function BeginPlay()"):
             item[4] = "function BeginPlay()\n" + "\n".join("    " + line if line else "" for line in code.splitlines()) + "\nend"
-        scripts.append(item)
-    encoded_scripts = json.dumps(scripts, ensure_ascii=False).replace("</", "<\\/")
-    html = html.replace(original_data, encoded_scripts)
-    html = html[:data_start] + encoded_scripts + html[data_end:]
+    additions_json = json.dumps(additions, ensure_ascii=False).replace("</", "<\\/")
+    runtime_js = """    /* RTXFJP_LE_SCRIPTS_104 */
+    leScripts.forEach(s=>{
+      if(!s[4].trimStart().startsWith("function BeginPlay()"))
+        s[4]="function BeginPlay()\\n"+s[4].split("\\n").map(line=>"    "+line).join("\\n")+"\\nend";
+    });
+    leScripts.push(...""" + additions_json + """);
+"""
+    show_anchor = "    function show(){"
+    if show_anchor not in html:
+        raise ValueError("Could not find the Level Editor render function for BeginPlay scripts")
+    html = html.replace(show_anchor, runtime_js + show_anchor)
     tabs = 'data-le="le-scripts">LE Scripts</button>'
     if tabs not in html:
         raise ValueError("LE Scripts tab missing while adding Game Modes")
