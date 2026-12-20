@@ -688,7 +688,7 @@ def upgrade_level_editor(html_bytes: bytes, api_source: str, definitions: dict) 
         const libraryHead=el("div","odc-actions"),libraryTitle=el("h3","","Script library · "+templates.length+" examples");
         const librarySearch=el("input","odc-control"),libraryCategory=el("select","odc-control"),libraryList=el("div","");
         librarySearch.type="search";librarySearch.placeholder="Search scripts (timer, doors, scoring, buttons…)";librarySearch.style.cssText="flex:1;min-width:180px";
-        libraryCategory.style.maxWidth="190px";libraryCategory.append(el("option","","All categories"));
+        libraryCategory.style.maxWidth="190px";libraryCategory.append(el("option","","All categories"));libraryCategory.value="All categories";
         const categories=[...new Set(templates.slice(1).map(t=>t[0].split(":")[0]))].sort();
         categories.forEach(x=>{const o=el("option","",x);o.value=x;libraryCategory.append(o);});
         function drawLibrary(){
