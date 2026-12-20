@@ -1797,14 +1797,14 @@ end"""]
     if replaced_modes != 2:
         raise ValueError(f"Expected two embedded Game Modes lists, replaced {replaced_modes}")
 
-    runtime_js = """    /* RT XFJP_LE_SCRIPTS_105 */
+    runtime_js = """    /* RTXFJP_LE_SCRIPTS_105 */
     leScripts.forEach(script=>{
       if(Array.isArray(script)&&typeof script[4]==="string")
-        script[4]=script[4].replace(/:Listen\\\\(/g,".Listen(");
+        script[4]=script[4].replace(/:Listen\\(/g,".Listen(");
     });
     gameModes.forEach(mode=>{
       if(typeof mode[3]==="string")
-        mode[3]=mode[3].replace(/:Listen\\\\(/g,".Listen(");
+        mode[3]=mode[3].replace(/:Listen\\(/g,".Listen(");
     });
 """
     show_anchor = "    function show(){"
