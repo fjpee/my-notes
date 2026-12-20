@@ -1190,7 +1190,7 @@ def main():
         raise ValueError("Dashboard extras did not survive archive rebuild")
     if b"RTXFJP_LEVEL_EDITOR_390" not in checked["resources/index.html"] or b"RTXFJP_LEVEL_EDITOR_TOP_310" not in checked["resources/index.html"]:
         raise ValueError("Level Editor did not survive archive rebuild")
-    if b"LuauClock.createTimer" not in checked["resources/index.html"] or b"SpectatorCamera" not in checked["resources/index.html"] or b"RTXFJP_LEVEL_EDITOR_LIBRARY_310" not in checked["resources/index.html"] or b"Script library" not in checked["resources/index.html"] or b"Search scripts" not in checked["resources/index.html"]:
+    if b"LuauClock.createTimer" not in checked["resources/index.html"] or b"SpectatorCamera" not in checked["resources/index.html"] or b"RTXFJP_LEVEL_EDITOR_LIBRARY_310" not in checked["resources/index.html"] or b"drawLibrary" not in checked["resources/index.html"] or b"libraryCategory" not in checked["resources/index.html"]:
         raise ValueError("Level Editor searchable script library did not survive archive rebuild")
     if b"RTXFJP_PRIVATE_UPDATER_360" not in checked["resources/index.html"]:
         raise ValueError("Private GitHub updater did not survive archive rebuild")
