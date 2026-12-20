@@ -684,6 +684,29 @@ def upgrade_level_editor(html_bytes: bytes, api_source: str, definitions: dict) 
         const status=el("div","odc-muted","Draft stored locally in this app");
         row.append(name,pick,btn("Load template",()=>{code.value=templates[Number(pick.value)][1];status.textContent="Template loaded · save when ready";}),btn("Save",()=>{try{localStorage.setItem("rtxfjp_le_name",name.value);localStorage.setItem("rtxfjp_le_code",code.value);status.textContent="Saved locally · "+new Date().toLocaleTimeString();}catch(e){status.textContent="Could not save local draft.";}}),btn("Copy",()=>{code.select();try{document.execCommand("copy");status.textContent="Copied (or use Ctrl+C).";}catch(e){status.textContent="Select the code and press Ctrl+C.";}}),btn("Export .lua",()=>{const blob=new Blob([code.value],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=el("a","");a.href=url;a.download=(name.value||"orion-script").replace(/[^a-z0-9_-]+/gi,"-")+".lua";a.click();URL.revokeObjectURL(url);}));
         card.append(row,code,status);body.append(card);code.addEventListener("input",()=>status.textContent="Unsaved changes");
+        const library=el("div","odc-card");library.style.marginTop="12px";
+        const libraryHead=el("div","odc-actions"),libraryTitle=el("h3","","Script library · "+templates.length+" examples");
+        const librarySearch=el("input","odc-control"),libraryCategory=el("select","odc-control"),libraryList=el("div","");
+        librarySearch.type="search";librarySearch.placeholder="Search scripts (timer, doors, scoring, buttons…)";librarySearch.style.cssText="flex:1;min-width:180px";
+        libraryCategory.style.maxWidth="190px";libraryCategory.append(el("option","","All categories"));
+        const categories=[...new Set(templates.slice(1).map(t=>t[0].split(":")[0]))].sort();
+        categories.forEach(x=>{const o=el("option","",x);o.value=x;libraryCategory.append(o);});
+        function drawLibrary(){
+          const q=librarySearch.value.trim().toLowerCase(),cat=libraryCategory.value;
+          const matches=templates.map((t,i)=>({t,i,cat:t[0].split(":")[0]})).filter(x=>x.i>0&&(!q||(x.t[0]+" "+x.t[1]).toLowerCase().includes(q))&&(cat==="All categories"||x.cat===cat));
+          libraryList.innerHTML="";
+          if(!matches.length){libraryList.append(el("div","odc-empty","No scripts match that search."));return;}
+          matches.forEach(({t,cat})=>{
+            const item=el("div","odc-actions"),copy=el("div","");copy.style.cssText="flex:1;min-width:0";
+            copy.append(el("b","",t[0]),el("p","odc-muted",cat+" · Ready to customise"));
+            item.style.cssText="align-items:center;padding:9px 0;border-top:1px solid var(--line)";
+            item.append(copy,btn("Load",()=>{code.value=t[1];name.value=t[0];status.textContent="Loaded: "+t[0]+" · customise references, then Save or Export";code.scrollIntoView({behavior:"smooth",block:"center"});}));
+            libraryList.append(item);
+          });
+          libraryList.prepend(el("p","odc-muted",matches.length+" scripts shown · "+(templates.length-1)+" total examples"));
+        }
+        libraryHead.append(librarySearch,libraryCategory);library.append(libraryTitle,libraryHead,libraryList);body.append(library);
+        librarySearch.addEventListener("input",drawLibrary);libraryCategory.addEventListener("change",drawLibrary);drawLibrary();
       }else if(active==="api"){
         const search=el("input","odc-control"),meta=el("div","odc-muted","Search generated Luau declarations and definitions.json documentation."),results=el("div","");
         search.type="search";search.placeholder="Search API types, methods, properties…";search.style.cssText="width:100%;max-width:620px;margin-bottom:10px";
@@ -1167,8 +1190,8 @@ def main():
         raise ValueError("Dashboard extras did not survive archive rebuild")
     if b"RTXFJP_LEVEL_EDITOR_390" not in checked["resources/index.html"] or b"RTXFJP_LEVEL_EDITOR_TOP_310" not in checked["resources/index.html"]:
         raise ValueError("Level Editor did not survive archive rebuild")
-    if b"LuauClock.createTimer" not in checked["resources/index.html"] or b"SpectatorCamera" not in checked["resources/index.html"] or b"RTXFJP_LEVEL_EDITOR_LIBRARY_310" not in checked["resources/index.html"]:
-        raise ValueError("Level Editor templates did not survive archive rebuild")
+    if b"LuauClock.createTimer" not in checked["resources/index.html"] or b"SpectatorCamera" not in checked["resources/index.html"] or b"RTXFJP_LEVEL_EDITOR_LIBRARY_310" not in checked["resources/index.html"] or b"Script library" not in checked["resources/index.html"] or b"Search scripts" not in checked["resources/index.html"]:
+        raise ValueError("Level Editor searchable script library did not survive archive rebuild")
     if b"RTXFJP_PRIVATE_UPDATER_360" not in checked["resources/index.html"]:
         raise ValueError("Private GitHub updater did not survive archive rebuild")
     if b"RTXFJP_LIVE_FLEET_REFRESH_371" not in checked["resources/index.html"]:
