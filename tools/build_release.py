@@ -431,7 +431,6 @@ def upgrade_private_updater(html_bytes: bytes) -> bytes:
             'githubToken = entered.trim(); try{localStorage.setItem("rtxfjp.githubToken",githubToken);}catch(e){}', 1)
         html = html.replace('githubToken = "";',
             'githubToken = ""; try{localStorage.removeItem("rtxfjp.githubToken");}catch(e){}', 1)
-        html = html.replace("RTXFJP_PRIVATE_UPDATER_360", "RTXFJP_PRIVATE_UPDATER_360\\n  /* RTXFJP_VERSION_RESET_FIX_100 */", 1)
         return html.encode("utf-8")
         html = html.replace('let githubToken = "";',
             'let githubToken = (()=>{try{return localStorage.getItem("rtxfjp.githubToken")||"";}catch(e){return "";}})();', 1)
