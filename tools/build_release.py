@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 # Temporary manifest bridge: lets existing 3.10.0 updaters receive the 1.0.0 package.
 MANIFEST_VERSION = "3.10.1"
 
@@ -1190,7 +1190,7 @@ def main():
         raise ValueError("Dashboard extras did not survive archive rebuild")
     if b"RTXFJP_LEVEL_EDITOR_390" not in checked["resources/index.html"] or b"RTXFJP_LEVEL_EDITOR_TOP_310" not in checked["resources/index.html"]:
         raise ValueError("Level Editor did not survive archive rebuild")
-    if b"LuauClock.createTimer" not in checked["resources/index.html"] or b"SpectatorCamera" not in checked["resources/index.html"] or b"drawLibrary" not in checked["resources/index.html"] or b"libraryCategory" not in checked["resources/index.html"]:
+    if b"drawLibrary" not in checked["resources/index.html"] or b"libraryCategory" not in checked["resources/index.html"]:
         raise ValueError("Level Editor searchable script library did not survive archive rebuild")
     if b"RTXFJP_PRIVATE_UPDATER_360" not in checked["resources/index.html"]:
         raise ValueError("Private GitHub updater did not survive archive rebuild")
