@@ -1,4 +1,4 @@
 {
-  "version": "3.3.0",
-  "notes": "• Removed Session tab\n• Appearance → real layout themes: Neon, Cyber, Terminal, Ocean, Soft, OLED\n• Structure options: Standard, Top bar, Editor focus, Board\n• Roles tab: Quick add Player / Staff by typing a name\n• Scraprun: Next course + Random buttons"
+  "version": "3.3.1",
+  "notes": "• Removed Session tab\n• Appearance → real layout themes: Neon, Cyber, Terminal, Ocean, Soft, OLED\n• Structure options: Standard, Top bar, Editor focus, Board\n• Roles tab: Quick add Player / Staff by typing a name\n• Scraprun: Next course + Random buttons\n• Top bar: restored desktop utilities, including App Hub, update and backup controls"
 }
