@@ -2,7 +2,7 @@
 
 A personal Windows desktop app for notes, organisation, Orion Drift tools and everyday utilities. This private repository contains the Neutralino resource archive, release manifest and build tooling.
 
-**Current app version: 1.0.5**
+**Current app version: 1.0.6**
 
 This is a personal-use project. Keep the repository private.
 
@@ -30,17 +30,16 @@ Each entry includes a purpose, setup notes, code preview, copy action and one-cl
 
 ### Game Modes
 
-The Game Modes tab contains seven complete controller examples:
+The Game Modes tab contains seven complete controllers: Checkpoint Rally, Hill Control, Button Rush, Survival Gauntlet, Switch Puzzle Escape, Disc Goal Match and Payload Escort.
 
-1. **Checkpoint Rally** — staged start, checkpoints and finish order.
-2. **Hill Control** — team-based control-point scoring over time.
-3. **Button Rush** — timed individual scoring from replicated buttons.
-4. **Survival Gauntlet** — hazard contacts, lives and an exit objective.
-5. **Switch Puzzle Escape** — two physical switches unlock a moving exit door.
-6. **Disc Goal Match** — goal events update the ScoreComponent during a timed match.
-7. **Payload Escort** — teams contest a physical payload and move it along a route.
+Each complete Game Mode follows the same structure as the supplied working Main Script:
 
-Each Game Mode is a complete script with **one top-level `function BeginPlay()`**. Its local state, helper functions and event subscriptions live inside that entry point, following the structure of the supplied Main Scipt.luau example. `BeginPlay()` is not added to every reusable snippet.
+1. Declare typed component references at the top, for example `local Button: BP_PushButton = nil`.
+2. Declare typed arrays and tables for multiple objects or player state, for example `local Zones: { PhysicalComponent } = {}`.
+3. Keep helper functions such as door, score, checkpoint and player functions outside `BeginPlay()`.
+4. Define one global `function BeginPlay()` as the game-mode start hook. The engine calls this when the mode begins; it initialises the mode and registers its event listeners using `.Listen(callback)`.
+
+The full script is intended to be copied as one game-mode script, not pasted as separate snippets. `BeginPlay()` belongs in each complete game-mode controller, not every reusable library snippet.
 
 ### Physical object and component setup
 
@@ -72,7 +71,7 @@ Use **Export backup** before significant changes and store the exported file out
 - `tools/build_release.py` patches and rebuilds the archive, verifies archive entries and embedded version information, and validates inline JavaScript.
 - `.github/workflows/build-release.yml` runs the builder, checks the manifest version against the builder version, and commits the rebuilt archive and manifest.
 
-The app version and update manifest must stay in sync. Future patch updates should follow the `1.0.6`, `1.0.7`, `1.0.8` sequence unless a larger version change is deliberately needed.
+The app version and update manifest must stay in sync. Future patch updates should follow the `1.0.7`, `1.0.8`, `1.0.9` sequence unless a larger version change is deliberately needed.
 
 ## Privacy and credentials
 
