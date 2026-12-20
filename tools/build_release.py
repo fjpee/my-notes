@@ -1275,7 +1275,7 @@ def main():
         raise ValueError("Level Editor did not survive archive rebuild")
     if b"RTXFJP_LEVEL_EDITOR_LIBRARY_311" not in checked["resources/index.html"] or b"drawLibrary" not in checked["resources/index.html"] or b"libraryCategory" not in checked["resources/index.html"]:
         raise ValueError("Level Editor searchable script library did not survive archive rebuild")
-    if b"RTXFJP_LE_SCRIPTS_102" not in checked["resources/index.html"] or b"data-le=\\\"le-scripts\\\"" not in checked["resources/index.html"] or checked["resources/index.html"].count(b"yourGameTimeComponent") < 3:
+    if b"RTXFJP_LE_SCRIPTS_102" not in checked["resources/index.html"] or b'data-le="le-scripts"' not in checked["resources/index.html"] or checked["resources/index.html"].count(b"yourGameTimeComponent") < 3:
         raise ValueError("Dedicated LE Scripts section did not survive archive rebuild")
     if b"RTXFJP_PRIVATE_UPDATER_360" not in checked["resources/index.html"]:
         raise ValueError("Private GitHub updater did not survive archive rebuild")
