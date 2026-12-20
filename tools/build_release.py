@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
-VERSION = "3.7.0"
+VERSION = "3.8.0"
 
 OLD_RULE = (
     b".app.struct-stacked .side .nav,.app.struct-stacked .side .sec,"
@@ -501,6 +501,105 @@ def upgrade_private_updater(html_bytes: bytes) -> bytes:
     html = html.replace(old, new, 1)
     return html.encode("utf-8")
 
+def upgrade_quick_tools(html_bytes: bytes) -> bytes:
+    html = html_bytes.decode("utf-8")
+    marker = "RTXFJP_QUICKTOOLS_380"
+    if marker in html:
+        return html_bytes
+    style = """
+/* RTXFJP_QUICKTOOLS_380 */
+#quickTools{position:fixed;inset:0;z-index:100001;background:#050711c9;backdrop-filter:blur(9px);display:none;align-items:center;justify-content:center;padding:16px}
+#quickTools.open{display:flex}
+#quickTools .qt-box{width:min(850px,100%);max-height:90vh;overflow:auto;background:var(--panel,#171b29);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 25px 90px #0009}
+#quickTools .qt-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+#quickTools .qt-head h2{font-size:18px;margin:0}#quickTools .qt-head .sp{flex:1}
+#quickTools .qt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px}
+#quickTools .qt-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--glass2);color:var(--text);text-align:left;cursor:pointer}
+#quickTools .qt-card b{display:block;font-size:13px;margin-bottom:5px}#quickTools .qt-card small{color:var(--muted);font-size:11px}
+#quickTools .qt-field{width:100%;box-sizing:border-box;margin:7px 0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--glass2);color:var(--text)}
+#quickTools textarea.qt-field{min-height:120px}#quickTools .qt-output{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid var(--line);border-radius:9px;min-height:35px;margin:8px 0;font:12px/1.5 monospace}
+@media(max-width:560px){#quickTools{padding:5px}#quickTools .qt-box{max-height:96vh;padding:12px}}
+"""
+    if html.count("</style>") < 1 or html.count("</body>") != 1:
+        raise ValueError("Quick Tools insertion points missing")
+    html = html.replace("</style>", style + "\\n</style>", 1)
+    button = '<button class="btn" id="quickToolsOpen" type="button">✦ Quick tools</button>'
+    if 'id="quickToolsOpen"' not in html:
+        anchor = '<button class="btn" id="appearBtn">'
+        if html.count(anchor) != 1:
+            raise ValueError("Quick Tools button anchor missing")
+        html = html.replace(anchor, button + "\\n      " + anchor, 1)
+    block = """
+<div id="quickTools" aria-hidden="true"><section class="qt-box" role="dialog" aria-modal="true" aria-label="Quick tools">
+<div class="qt-head"><h2>✦ Quick tools</h2><span class="sp"></span><button class="icon" id="quickToolsClose" type="button">✕</button></div>
+<div id="qtHome" class="qt-grid">
+<button class="qt-card" data-qt="calc"><b>Calculator</b><small>Fast arithmetic</small></button>
+<button class="qt-card" data-qt="timer"><b>Focus timer</b><small>25-minute focus and breaks</small></button>
+<button class="qt-card" data-qt="text"><b>Text toolkit</b><small>Case, word count, sort and clean</small></button>
+<button class="qt-card" data-qt="json"><b>JSON formatter</b><small>Validate, format and minify</small></button>
+<button class="qt-card" data-qt="scratch"><b>Scratchpad</b><small>Autosaved local notes</small></button>
+<button class="qt-card" data-qt="picker"><b>Random picker</b><small>Choose from a list</small></button>
+<button class="qt-card" data-qt="password"><b>Password generator</b><small>Generate locally</small></button>
+<button class="qt-card" data-qt="date"><b>Date calculator</b><small>Days between dates</small></button>
+<button class="qt-card" data-qt="units"><b>Unit converter</b><small>Length, weight and temperature</small></button>
+<button class="qt-card" data-qt="color"><b>Colour picker</b><small>Choose and copy a HEX colour</small></button>
+<button class="qt-card" data-qt="count"><b>Countdown</b><small>Days until a date</small></button>
+<button class="qt-card" data-qt="dice"><b>Dice & coin</b><small>Roll or flip</small></button>
+</div><div id="qtWork" hidden></div></section></div>
+<script>
+(function(){
+/* RTXFJP_QUICKTOOLS_380 */
+var root=document.getElementById("quickTools");if(!root||root.dataset.ready)return;root.dataset.ready="1";
+var home=document.getElementById("qtHome"),work=document.getElementById("qtWork"),tick=null,seconds=1500;
+function el(tag,attrs,txt){var n=document.createElement(tag);Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k])});if(txt!==undefined)n.textContent=txt;return n}
+function field(id,placeholder,value,area){var n=el(area?"textarea":"input",{id:id,class:"qt-field",placeholder:placeholder});if(value!==undefined)n.value=value;return n}
+function output(){var n=document.getElementById("qtResult");return n}
+function show(id){
+home.hidden=true;work.hidden=false;work.innerHTML="";var back=el("button",{class:"btn",type:"button"},"← Tools");back.addEventListener("click",function(){work.hidden=true;home.hidden=false});work.appendChild(back);
+var titles={calc:"Calculator",timer:"Focus timer",text:"Text toolkit",json:"JSON formatter",scratch:"Scratchpad",picker:"Random picker",password:"Password generator",date:"Date calculator",units:"Unit converter",color:"Colour picker",count:"Countdown",dice:"Dice & coin"};
+work.appendChild(el("h3",{},titles[id]));var result=el("div",{class:"qt-output",id:"qtResult"},"Result appears here."); 
+if(id==="calc"){work.appendChild(field("qtA","First number",""));work.appendChild(field("qtOp","Operator (+ - * /)","+"));work.appendChild(field("qtB","Second number",""));work.appendChild(el("button",{class:"btn", "data-run":"calc"},"Calculate"));}
+if(id==="timer"){work.appendChild(el("h2",{id:"qtClock"},"25:00"));work.appendChild(el("button",{class:"btn","data-run":"start"},"Start / pause"));work.appendChild(el("button",{class:"btn","data-run":"reset"},"Reset"));}
+if(id==="text"){work.appendChild(field("qtText","Enter text","",true));["upper","lower","words","sort","unique"].forEach(function(a){work.appendChild(el("button",{class:"btn","data-run":a},a));});}
+if(id==="json"){work.appendChild(field("qtJson","Paste JSON","",true));work.appendChild(el("button",{class:"btn","data-run":"pretty"},"Format"));work.appendChild(el("button",{class:"btn","data-run":"minify"},"Minify"));}
+if(id==="scratch"){var s=field("qtScratch","Scratchpad","",true);try{s.value=localStorage.getItem("rtxfjp.quick.scratch")||""}catch(e){}s.addEventListener("input",function(){try{localStorage.setItem("rtxfjp.quick.scratch",s.value)}catch(e){}});work.appendChild(s);work.appendChild(el("small",{},"Saved on this device as you type."));}
+if(id==="picker"){work.appendChild(field("qtList","One choice per line","",true));work.appendChild(el("button",{class:"btn","data-run":"pick"},"Pick one"));}
+if(id==="password"){work.appendChild(field("qtLen","Length (8–128)","20"));work.appendChild(el("button",{class:"btn","data-run":"pass"},"Generate"));}
+if(id==="date"){work.appendChild(field("qtDateA","Start date",new Date().toISOString().slice(0,10)));work.appendChild(field("qtDateB","End date",new Date().toISOString().slice(0,10)));work.appendChild(el("button",{class:"btn","data-run":"datediff"},"Calculate days"));}
+if(id==="units"){work.appendChild(field("qtVal","Value","1"));var sel=el("select",{class:"qt-field",id:"qtUnit"});[["length","Metres to feet"],["weight","Kg to pounds"],["temp","Celsius to Fahrenheit"]].forEach(function(x){sel.appendChild(el("option",{value:x[0]},x[1]))});work.appendChild(sel);work.appendChild(el("button",{class:"btn","data-run":"convert"},"Convert"));}
+if(id==="color"){var c=el("input",{type:"color",id:"qtColor",class:"qt-field",value:"#7c5cff"});work.appendChild(c);work.appendChild(el("button",{class:"btn","data-run":"color"},"Show HEX"));}
+if(id==="count"){work.appendChild(field("qtTarget","Target date",new Date().toISOString().slice(0,10)));work.appendChild(el("button",{class:"btn","data-run":"count"},"Days remaining"));}
+if(id==="dice"){work.appendChild(el("button",{class:"btn","data-run":"dice"},"Roll d6"));work.appendChild(el("button",{class:"btn","data-run":"coin"},"Flip coin"));}
+work.appendChild(result);
+}
+function run(a){
+var r=output(),v=function(id){var n=document.getElementById(id);return n?n.value:""};
+try{
+if(a==="calc"){var x=Number(v("qtA")),y=Number(v("qtB")),op=v("qtOp");if(!Number.isFinite(x)||!Number.isFinite(y))throw Error("Enter valid numbers");if(op==="/"&&y===0)throw Error("Cannot divide by zero");if(!["+","-","*","/"].includes(op))throw Error("Use + - * or /");r.textContent=({"+":x+y,"-":x-y,"*":x*y,"/":x/y})[op]}
+if(["upper","lower","words","sort","unique"].includes(a)){var s=v("qtText"),lines=s.split(/\\r?\\n/);r.textContent=a==="upper"?s.toUpperCase():a==="lower"?s.toLowerCase():a==="words"?(s.trim().match(/\\S+/g)||[]).length+" words · "+s.length+" characters":a==="sort"?lines.sort().join("\\n"):[...new Set(lines)].join("\\n")}
+if(a==="pretty"||a==="minify"){var j=JSON.parse(v("qtJson"));r.textContent=JSON.stringify(j,null,a==="pretty"?2:0)}
+if(a==="pick"){var choices=v("qtList").split(/\\r?\\n/).map(function(s){return s.trim()}).filter(Boolean);if(!choices.length)throw Error("Add some choices");r.textContent=choices[Math.floor(Math.random()*choices.length)]}
+if(a==="pass"){var n=Math.max(8,Math.min(128,Number(v("qtLen"))||20)),chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*";var bytes=new Uint32Array(n);crypto.getRandomValues(bytes);r.textContent=Array.from(bytes,function(b){return chars[b%chars.length]}).join("")}
+if(a==="datediff"){var d1=new Date(v("qtDateA")+"T00:00:00"),d2=new Date(v("qtDateB")+"T00:00:00");if(isNaN(d1)||isNaN(d2))throw Error("Choose valid dates");r.textContent=Math.round((d2-d1)/86400000)+" days"}
+if(a==="convert"){var n=Number(v("qtVal")),u=v("qtUnit");if(!Number.isFinite(n))throw Error("Enter a number");r.textContent=u==="length"?n+" m = "+(n*3.28084).toFixed(3)+" ft":u==="weight"?n+" kg = "+(n*2.20462).toFixed(3)+" lb":n+" °C = "+(n*9/5+32).toFixed(2)+" °F"}
+if(a==="color")r.textContent=v("qtColor");
+if(a==="count"){var d=new Date(v("qtTarget")+"T00:00:00");if(isNaN(d))throw Error("Choose a valid date");r.textContent=Math.ceil((d-new Date(new Date().toDateString()))/86400000)+" days"}
+if(a==="dice")r.textContent="You rolled "+(1+Math.floor(Math.random()*6));
+if(a==="coin")r.textContent=Math.random()<.5?"Heads":"Tails";
+}catch(e){r.textContent="Error: "+e.message}
+}
+root.addEventListener("click",function(e){var b=e.target.closest("[data-qt],[data-run]");if(!b)return;if(b.dataset.qt){show(b.dataset.qt);return}var a=b.dataset.run;if(a==="start"){if(tick){clearInterval(tick);tick=null}else{tick=setInterval(function(){seconds=Math.max(0,seconds-1);var c=document.getElementById("qtClock");if(c)c.textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");if(!seconds){clearInterval(tick);tick=null}},1000)}return}if(a==="reset"){if(tick)clearInterval(tick);tick=null;seconds=1500;var c=document.getElementById("qtClock");if(c)c.textContent="25:00";return}run(a)});
+document.getElementById("quickToolsOpen").addEventListener("click",function(){root.classList.add("open");root.setAttribute("aria-hidden","false");home.hidden=false;work.hidden=true});
+document.getElementById("quickToolsClose").addEventListener("click",function(){root.classList.remove("open");root.setAttribute("aria-hidden","true");if(tick){clearInterval(tick);tick=null}});
+root.addEventListener("click",function(e){if(e.target===root){root.classList.remove("open");root.setAttribute("aria-hidden","true")}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")root.classList.remove("open")});
+})();
+</script>
+"""
+    html = html.replace("</body>", block + "\\n</body>", 1)
+    return html.encode("utf-8")
+
+
 def main():
     original = ARCHIVE.read_bytes()
     metadata, files = unpack_archive(original)
@@ -519,12 +618,13 @@ def main():
 
     config = json.loads(by_path["neutralino.config.json"].decode("utf-8"))
     current_version = str(config.get("version", ""))
-    if current_version not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", VERSION}:
+    if current_version not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", VERSION}:
         raise ValueError(f"Expected app version 3.3.0 or {VERSION}, found {current_version!r}")
     config["version"] = VERSION
     patched_html = upgrade_html(patched_html)
     patched_html = upgrade_orion_dashboard(patched_html)
     patched_html = upgrade_private_updater(patched_html)
+    patched_html = upgrade_quick_tools(patched_html)
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -542,7 +642,8 @@ def main():
         "• Player lookup and consolidated role management",
         "• Station tools grouped into one navigation area",
         "• Private GitHub updater: fine-grained read-only token held in memory for this session only",
-        "• Live fleet player counts refresh automatically every 15 seconds"
+        "• Live fleet player counts refresh automatically every 15 seconds",
+        "• Quick Tools: calculator, focus timer, text toolkit, JSON formatter, scratchpad, random picker, password generator, date and unit converters, colour picker, countdown and dice"
     ]
     for release_note in release_notes:
         if release_note not in notes:
@@ -566,6 +667,8 @@ def main():
         raise ValueError("Top bar CSS fix did not survive archive rebuild")
     if json.loads(checked["neutralino.config.json"].decode("utf-8"))["version"] != VERSION:
         raise ValueError("Embedded application version did not update")
+    if b"RTXFJP_QUICKTOOLS_380" not in checked["resources/index.html"]:
+        raise ValueError("Quick Tools did not survive archive rebuild")
     if b"RTXFJP_PRIVATE_UPDATER_360" not in checked["resources/index.html"]:
         raise ValueError("Private GitHub updater did not survive archive rebuild")
     if b"RTXFJP_LIVE_FLEET_REFRESH_371" not in checked["resources/index.html"]:
