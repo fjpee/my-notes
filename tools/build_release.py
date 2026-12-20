@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
-VERSION = "1.0.4"
+VERSION = "1.0.5"
 # The one-time 3.10.x compatibility bridge is complete; publish the actual app version.
 MANIFEST_VERSION = VERSION
 
@@ -1286,6 +1286,92 @@ def upgrade_le_scripts_v104(html_bytes: bytes) -> bytes:
     return html.encode("utf-8")
 
 
+
+def upgrade_le_scripts_v105(html_bytes: bytes) -> bytes:
+    """Restore reusable LE snippets and reserve BeginPlay for complete gamemode scripts."""
+    html = html_bytes.decode("utf-8")
+    marker = "RTXFJP_LE_SCRIPTS_105"
+    if marker in html:
+        return html_bytes
+
+    legacy_wrapper = """    leScripts.forEach(s=>{
+      if(!s[4].trimStart().startsWith("function BeginPlay()"))
+        s[4]="function BeginPlay()\\\\n"+s[4].split("\\\\n").map(line=>"    "+line).join("\\\\n")+"\\\\nend";
+    });
+"""
+    if html.count(legacy_wrapper) != 2:
+        raise ValueError("Could not locate both legacy BeginPlay wrappers in the embedded Level Editors")
+    html = html.replace(legacy_wrapper, "")
+
+    cursor = 0
+    converted = 0
+    while True:
+        push_start = html.find("    leScripts.push(...[", cursor)
+        if push_start < 0:
+            break
+        array_start = push_start + len("    leScripts.push(...")
+        depth = 0
+        quoted = False
+        escaped = False
+        array_end = -1
+        for index in range(array_start, len(html)):
+            char = html[index]
+            if quoted:
+                if escaped:
+                    escaped = False
+                elif char == "\\\\":
+                    escaped = True
+                elif char == '"':
+                    quoted = False
+                continue
+            if char == '"':
+                quoted = True
+            elif char == "[":
+                depth += 1
+            elif char == "]":
+                depth -= 1
+                if depth == 0:
+                    array_end = index + 1
+                    break
+        if array_end < 0 or not html.startswith(");", array_end):
+            raise ValueError("Could not safely parse the physical LE script examples")
+        examples = json.loads(html[array_start:array_end])
+        for item in examples:
+            lines = item[4].splitlines()
+            if len(lines) >= 2 and lines[0].strip() == "function BeginPlay()" and lines[-1].strip() == "end":
+                body = lines[1:-1]
+                item[4] = "\\n".join(line[4:] if line.startswith("    ") else line for line in body).strip()
+        replacement = "    leScripts.push(..."+json.dumps(examples, ensure_ascii=False).replace("</", "<\\\\/")+");"
+        html = html[:push_start] + replacement + html[array_end + 2:]
+        cursor = push_start + len(replacement)
+        converted += 1
+    if converted != 2:
+        raise ValueError(f"Expected two embedded physical script libraries, converted {converted}")
+
+    new_modes = [
+      ["Switch Puzzle Escape",
+       "Players activate two separate physical switches to unlock the exit door. This is a compact co-op puzzle controller.",
+       "Build two switch/button actors with BasicButtonComponent and a visible exit door mesh with MovableComponent. Set the door's closed position and open offset. Assign the three component references. The switches can be placed in separate rooms to require teamwork.",
+       "local switchA: BasicButtonComponent = yourFirstSwitch\nlocal switchB: BasicButtonComponent = yourSecondSwitch\nlocal exitDoor: MovableComponent = yourExitDoorMovable\nlocal closedPosition = exitDoor:getBeginPlayLocation()\nlocal openPosition = closedPosition + Vector.new(0, 0, 240)\nlocal firstActivated = false\nlocal secondActivated = false\nlocal unlocked = false\n\nlocal function checkUnlock()\n    if unlocked or not (firstActivated and secondActivated) then return end\n    unlocked = true\n    exitDoor:setTranslationTarget(openPosition)\n    exitDoor:setIsTranslating(true)\n    print(\"Exit unlocked\")\nend\n\nfunction BeginPlay()\n    exitDoor:setTranslationSpeed(220)\n    switchA.onButtonPressEvent:Listen(function()\n        firstActivated = true\n        print(\"Switch one activated\")\n        checkUnlock()\n    end)\n    switchB.onButtonPressEvent:Listen(function()\n        secondActivated = true\n        print(\"Switch two activated\")\n        checkUnlock()\n    end)\nend"],
+      ["Driftball Goal Match",
+       "A timed ball-match controller that listens for goal events, updates the score component and starts a round countdown.",
+       "Place the mode's GoalComponent(s), a ScoreComponent and a GameTimeComponent in the level. Connect every goal event you want counted. Configure team scoring/goal ownership in the Level Editor's components. Set the round length in milliseconds.",
+       "local goal: GoalComponent = yourGoalComponent\nlocal score: ScoreComponent = yourScoreComponent\nlocal timer: GameTimeComponent = yourGameTimeComponent\nlocal roundLengthMs = 180000\n\nlocal function onGoalScored(goalInfo: GoalInfo)\n    score:incrementScore(goalInfo)\n    print(\"Goal scored\")\nend\n\nfunction BeginPlay()\n    goal.onGoalScored:Listen(onGoalScored)\n    timer:setRoundTime(roundLengthMs)\n    timer.onCountdownEnd:Listen(function()\n        print(\"Driftball match started\")\n    end)\n    timer.onTimerStopped:Listen(function()\n        print(\"Driftball match ended\")\n    end)\n    timer:startTimerWithCountdown(5000)\nend"]
+    ]
+    mode_payload = json.dumps(new_modes, ensure_ascii=False).replace("</", "<\\\\/")
+    add_mode_js = "    /* "+marker+" */\\n    gameModes.push(..."+mode_payload+");\\n"
+    if html.count("    function show(){") != 2:
+        raise ValueError("Could not find both Game Modes render entry points")
+    html = html.replace("    function show(){", add_mode_js + "    function show(){")
+    html = html.replace("Complete game-mode starters with full BeginPlay code and a build list.",
+                        "Complete game-mode controllers. BeginPlay is used only as the mode's start hook; helper functions and shared state stay outside it.")
+    if html.count(marker) != 2:
+        raise ValueError("The 1.0.5 lifecycle correction did not reach both Level Editor views")
+    if "leScripts.forEach(s=>" in html:
+        raise ValueError("A global BeginPlay wrapper was left in the LE snippet library")
+    return html.encode("utf-8")
+
+
 def main():
     original = ARCHIVE.read_bytes()
     metadata, files = unpack_archive(original)
@@ -1318,6 +1404,7 @@ def main():
     patched_html = upgrade_level_editor_library(patched_html)
     patched_html = upgrade_le_scripts_section(patched_html)
     patched_html = upgrade_le_scripts_v104(patched_html)
+    patched_html = upgrade_le_scripts_v105(patched_html)
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -1368,7 +1455,7 @@ def main():
         raise ValueError("Level Editor did not survive archive rebuild")
     if b"RTXFJP_LEVEL_EDITOR_LIBRARY_311" not in checked["resources/index.html"] or b"drawLibrary" not in checked["resources/index.html"] or b"libraryCategory" not in checked["resources/index.html"]:
         raise ValueError("Level Editor searchable script library did not survive archive rebuild")
-    if b"RTXFJP_LE_SCRIPTS_102" not in checked["resources/index.html"] or b"RTXFJP_LE_SCRIPTS_104" not in checked["resources/index.html"] or b'data-le="game-modes"' not in checked["resources/index.html"] or b"function BeginPlay()" not in checked["resources/index.html"] or b'data-le="le-scripts"' not in checked["resources/index.html"] or checked["resources/index.html"].count(b"yourGameTimeComponent") < 3:
+    if b"RTXFJP_LE_SCRIPTS_102" not in checked["resources/index.html"] or b"RTXFJP_LE_SCRIPTS_104" not in checked["resources/index.html"] or b"RTXFJP_LE_SCRIPTS_105" not in checked["resources/index.html"] or b'data-le="game-modes"' not in checked["resources/index.html"] or b"function BeginPlay()" not in checked["resources/index.html"] or b"leScripts.forEach(s=>" in checked["resources/index.html"] or b'data-le="le-scripts"' not in checked["resources/index.html"] or checked["resources/index.html"].count(b"yourGameTimeComponent") < 3:
         raise ValueError("Dedicated LE Scripts section did not survive archive rebuild")
     if b"RTXFJP_PRIVATE_UPDATER_360" not in checked["resources/index.html"]:
         raise ValueError("Private GitHub updater did not survive archive rebuild")
