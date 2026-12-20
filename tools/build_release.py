@@ -356,6 +356,14 @@ def upgrade_orion_dashboard(html_bytes: bytes) -> bytes:
         html = html.replace('p.textContent=on?"Saved":"Not set";', 'p.textContent=on?"In memory":"Not set";', 1)
         html = html.replace('id="odcStationCount">—</span>', 'id="odcTableCount">—</span>', 1)
         html = html.replace('put("odcStationCount",rows.length+" stations shown");', 'put("odcStationCount",rows.length+" stations");put("odcTableCount",rows.length+" shown");', 1)
+        # Persist the dashboard key in the app's local profile so resource updates do not clear it.
+        html = html.replace('function getKey(){ return sessionApiKey; }',
+                            'function getKey(){ try{return (localStorage.getItem(OD_KEY)||"").trim();}catch(e){return "";} }', 1)
+        html = html.replace('function setKey(k){ sessionApiKey=(k||"").trim(); }',
+                            'function setKey(k){ try{localStorage.setItem(OD_KEY,(k||"").trim());}catch(e){} }', 1)
+        html = html.replace('    let sessionApiKey="";\\n', '', 1)
+        html = html.replace('try{ localStorage.removeItem(OD_KEY); }catch(e){}', '', 1)
+        html = html.replace('p.textContent=on?"In memory":"Not set";', 'p.textContent=on?"Saved locally":"Not set";', 1)
         return html.encode("utf-8")
     old_key = '    function getKey(){ try{return (localStorage.getItem(OD_KEY)||"").trim();}catch(e){return "";} }\n    function setKey(k){ try{localStorage.setItem(OD_KEY,(k||"").trim());}catch(e){} }'
     new_key = '    let sessionApiKey="";\n    function getKey(){ return sessionApiKey; }\n    function setKey(k){ sessionApiKey=(k||"").trim(); }\n    try{ localStorage.removeItem(OD_KEY); }catch(e){}'
@@ -404,7 +412,16 @@ def upgrade_private_updater(html_bytes: bytes) -> bytes:
     """Use GitHub's authenticated Contents API for private repositories."""
     html = html_bytes.decode("utf-8")
     if "RTXFJP_PRIVATE_UPDATER_360" in html:
-        return html_bytes
+        # Keep the private-repository token in this app's local profile across updates.
+        html = html.replace('let githubToken = "";',
+            'let githubToken = (()=>{try{return localStorage.getItem("rtxfjp.githubToken")||"";}catch(e){return "";}})();', 1)
+        html = html.replace('It is kept in memory only, not saved.',
+            'It is saved locally on this computer and is not sent to the app repository.', 1)
+        html = html.replace('githubToken = entered.trim();',
+            'githubToken = entered.trim(); try{localStorage.setItem("rtxfjp.githubToken",githubToken);}catch(e){}', 1)
+        html = html.replace('githubToken = "";',
+            'githubToken = ""; try{localStorage.removeItem("rtxfjp.githubToken");}catch(e){}', 1)
+        return html.encode("utf-8")
     old = """    const raw = (repo, file) => "https://raw.githubusercontent.com/" + repo + "/main/" + file;
     async function check(){
       const repo = repoOf();
