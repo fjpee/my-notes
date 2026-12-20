@@ -1296,7 +1296,7 @@ def upgrade_le_scripts_v105(html_bytes: bytes) -> bytes:
 
     legacy_wrapper = """    leScripts.forEach(s=>{
       if(!s[4].trimStart().startsWith("function BeginPlay()"))
-        s[4]="function BeginPlay()\\\\n"+s[4].split("\\\\n").map(line=>"    "+line).join("\\\\n")+"\\\\nend";
+        s[4]="function BeginPlay()\\n"+s[4].split("\\n").map(line=>"    "+line).join("\\n")+"\\nend";
     });
 """
     if html.count(legacy_wrapper) != 2:
@@ -1341,7 +1341,7 @@ def upgrade_le_scripts_v105(html_bytes: bytes) -> bytes:
             if len(lines) >= 2 and lines[0].strip() == "function BeginPlay()" and lines[-1].strip() == "end":
                 body = lines[1:-1]
                 item[4] = "\\n".join(line[4:] if line.startswith("    ") else line for line in body).strip()
-        replacement = "    leScripts.push(..."+json.dumps(examples, ensure_ascii=False).replace("</", "<\\\\/")+");"
+        replacement = "    leScripts.push(..."+json.dumps(examples, ensure_ascii=False).replace("</", "<\\/")+");"
         html = html[:push_start] + replacement + html[array_end + 2:]
         cursor = push_start + len(replacement)
         converted += 1
@@ -1358,8 +1358,8 @@ def upgrade_le_scripts_v105(html_bytes: bytes) -> bytes:
        "Place the mode's GoalComponent(s), a ScoreComponent and a GameTimeComponent in the level. Connect every goal event you want counted. Configure team scoring/goal ownership in the Level Editor's components. Set the round length in milliseconds.",
        "local goal: GoalComponent = yourGoalComponent\nlocal score: ScoreComponent = yourScoreComponent\nlocal timer: GameTimeComponent = yourGameTimeComponent\nlocal roundLengthMs = 180000\n\nlocal function onGoalScored(goalInfo: GoalInfo)\n    score:incrementScore(goalInfo)\n    print(\"Goal scored\")\nend\n\nfunction BeginPlay()\n    goal.onGoalScored:Listen(onGoalScored)\n    timer:setRoundTime(roundLengthMs)\n    timer.onCountdownEnd:Listen(function()\n        print(\"Driftball match started\")\n    end)\n    timer.onTimerStopped:Listen(function()\n        print(\"Driftball match ended\")\n    end)\n    timer:startTimerWithCountdown(5000)\nend"]
     ]
-    mode_payload = json.dumps(new_modes, ensure_ascii=False).replace("</", "<\\\\/")
-    add_mode_js = "    /* "+marker+" */\\n    gameModes.push(..."+mode_payload+");\\n"
+    mode_payload = json.dumps(new_modes, ensure_ascii=False).replace("</", "<\\/")
+    add_mode_js = "    /* "+marker+" */\n    gameModes.push(..."+mode_payload+");\\n"
     if html.count("    function show(){") != 2:
         raise ValueError("Could not find both Game Modes render entry points")
     html = html.replace("    function show(){", add_mode_js + "    function show(){")
@@ -1390,7 +1390,7 @@ def main():
 
     config = json.loads(by_path["neutralino.config.json"].decode("utf-8"))
     current_version = str(config.get("version", ""))
-    if current_version not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.2", "1.0.3", VERSION, MANIFEST_VERSION}:
+    if current_version not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected app version 3.3.0 or {VERSION}, found {current_version!r}")
     config["version"] = VERSION
     patched_html = upgrade_html(patched_html)
