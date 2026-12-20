@@ -793,8 +793,8 @@ def upgrade_level_editor_library(html_bytes: bytes) -> bytes:
     show = html.find("function show(){", start)
     if start < 0 or show < 0:
         raise ValueError("Could not find Level Editor template list for script library expansion")
-    line_start = html.rfind("\\n", 0, show) + 1
-    html = html[:line_start] + "    " + library_js.replace("\\n", "\\n    ") + "\\n" + html[line_start:]
+    line_start = html.rfind("\n", 0, show) + 1
+    html = html[:line_start] + "    " + library_js.replace("\n", "\n    ") + "\n" + html[line_start:]
     html = html.replace("target:length()", "Vector.distance(direction, target)")
     return html.encode("utf-8")
 
