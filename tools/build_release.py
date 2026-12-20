@@ -319,7 +319,7 @@ ORION_CONTROL_JS = """\n  /* RTXFJP_ORION_CONTROL_350 */\n  let odcOnlineOnly=tr
   function refreshLiveFleet(){
     if(odcLiveRefreshBusy||!getKey())return;
     odcLiveRefreshBusy=true;
-    Promise.resolve(refreshStations())
+    Promise.resolve().then(()=>refreshStations())
       .catch(err=>{if(typeof setStatus==="function")setStatus(String(err&&err.message||"Live fleet refresh failed"));})
       .finally(()=>{odcLiveRefreshBusy=false;});
   }
@@ -542,7 +542,7 @@ def main():
         "• Player lookup and consolidated role management",
         "• Station tools grouped into one navigation area",
         "• Private GitHub updater: fine-grained read-only token held in memory for this session only",
-        "• Custom Control Centre name: rename it and keep your choice on this PC"
+        "• Live fleet player counts refresh automatically every 15 seconds"
     ]
     for release_note in release_notes:
         if release_note not in notes:
@@ -568,6 +568,12 @@ def main():
         raise ValueError("Embedded application version did not update")
     if b"RTXFJP_PRIVATE_UPDATER_360" not in checked["resources/index.html"]:
         raise ValueError("Private GitHub updater did not survive archive rebuild")
+    if b"RTXFJP_LIVE_FLEET_REFRESH_371" not in checked["resources/index.html"]:
+        raise ValueError("Automatic live fleet refresh did not survive archive rebuild")
+    if b"const players=online.reduce" not in checked["resources/index.html"]:
+        raise ValueError("Online player count calculation did not survive archive rebuild")
+    if b"odcPlayerLookup" not in checked["resources/index.html"]:
+        raise ValueError("Player lookup section ID fix did not survive archive rebuild")
     if b"RTXFJP_PERSONAL_UPGRADE_340" not in checked["resources/index.html"]:
         raise ValueError("Personal features did not survive archive rebuild")
     validate_inline_js(checked["resources/index.html"])
