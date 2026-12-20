@@ -418,12 +418,17 @@ def upgrade_private_updater(html_bytes: bytes) -> bytes:
         # version comparison here as well as in the first-install code path.
         check_old = """        if (cmp(lastVersion, cur()) > 0) emit({ type:"available", version:lastVersion, notes:lastNotes });
         else emit({ type:"none", version:lastVersion, notes:lastNotes });"""
+        legacy_check = """        const resetFromLegacyVersion = lastVersion === "1.0.0" && cmp(cur(), "3.10.0") >= 0;
+        if (cmp(lastVersion, cur()) > 0 || resetFromLegacyVersion) emit({ type:"available", version:lastVersion, notes:lastNotes });
+        else emit({ type:"none", version:lastVersion, notes:lastNotes });"""
         check_new = """        const resetFromLegacyVersion = lastVersion === "1.0.0" && cmp(cur(), "3.10.0") >= 0;
         const bootstrapBridgeAlreadyInstalled = lastVersion === "3.10.1" && cmp(cur(), "1.0.0") === 0;
         if ((cmp(lastVersion, cur()) > 0 && !bootstrapBridgeAlreadyInstalled) || resetFromLegacyVersion) emit({ type:"available", version:lastVersion, notes:lastNotes });
         else emit({ type:"none", version:lastVersion, notes:lastNotes });"""
         if html.count(check_old) == 1:
             html = html.replace(check_old, check_new, 1)
+        elif html.count(legacy_check) == 1:
+            html = html.replace(legacy_check, check_new, 1)
         elif html.count(check_new) != 1:
             raise ValueError("Could not safely patch the installed updater's version comparison")
         html = html.replace('let githubToken = "";',
