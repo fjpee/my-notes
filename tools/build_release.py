@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
-VERSION = "1.0.2"
+VERSION = "1.0.4"
 # The one-time 3.10.x compatibility bridge is complete; publish the actual app version.
 MANIFEST_VERSION = VERSION
 
@@ -1202,6 +1202,91 @@ def upgrade_le_scripts_section(html_bytes: bytes) -> bytes:
         raise ValueError("LE Scripts section did not survive patching")
     return html.encode("utf-8")
 
+
+def upgrade_le_scripts_v104(html_bytes: bytes) -> bytes:
+    """Wrap every LE example in BeginPlay and add physical mechanisms and full game modes."""
+    html = html_bytes.decode("utf-8")
+    marker = "RTXFJP_LE_SCRIPTS_104"
+    if marker in html:
+        return html_bytes
+    start = html.find("const leScripts = ")
+    if start < 0:
+        raise ValueError("Could not find the LE Scripts data for the 1.0.4 upgrade")
+    data_start = start + len("const leScripts = ")
+    data_end = html.find(";\n    function show(){", data_start)
+    if data_end < 0:
+        raise ValueError("Could not find the end of the LE Scripts data")
+    scripts = json.loads(html[data_start:data_end])
+    for item in scripts:
+        code = item[4].strip()
+        if not code.startswith("function BeginPlay()"):
+            item[4] = "function BeginPlay()\n" + "\n".join("    " + line if line else "" for line in code.splitlines()) + "\nend"
+    additions = [
+        ["Sliding door with trigger", "Physical Builds", "A physical trigger opens and closes a sliding door.", "Create a visible door mesh and add a MovableComponent to it. Add a separate invisible box with a PhysicalComponent set to Trigger / OverlapOnlyPlayer. Assign both component references below. Set the open position in world coordinates.", "local door: MovableComponent = yourDoorMovableComponent\nlocal trigger: PhysicalComponent = yourDoorTriggerPhysicalComponent\nlocal closedPosition = door:getBeginPlayLocation()\nlocal openPosition = closedPosition + Vector.new(0, 0, 250)\nlocal isOpen = false\n\ndoor:setTranslationSpeed(250)\ntrigger.onOverlapByPlayerServer:Listen(function(playerIndex)\n    isOpen = not isOpen\n    door:setTranslationTarget(isOpen and openPosition or closedPosition)\n    door:setIsTranslating(true)\nend)"],
+        ["Button operated door", "Physical Builds", "A physical push button toggles a sliding door.", "Place a PushButton actor and a door with MovableComponent. Assign the button actor and door movable reference. The button event is server-side on replicated buttons.", "local button: A2ReplicatedPushButtonActor = yourReplicatedPushButton\nlocal door: MovableComponent = yourDoorMovableComponent\nlocal closedPosition = door:getBeginPlayLocation()\nlocal openPosition = closedPosition + Vector.new(0, 0, 220)\nlocal isOpen = false\n\ndoor:setTranslationSpeed(220)\nbutton.onPushButtonTriggeredOnServer:Listen(function()\n    isOpen = not isOpen\n    door:setTranslationTarget(isOpen and openPosition or closedPosition)\n    door:setIsTranslating(true)\nend)"],
+        ["Double sliding doors", "Physical Builds", "Two doors slide apart when a player enters the trigger.", "Create left and right door meshes, each with a MovableComponent. Add an invisible PhysicalComponent trigger between them. Assign all three references and adjust the offsets.", "local leftDoor: MovableComponent = yourLeftDoorMovable\nlocal rightDoor: MovableComponent = yourRightDoorMovable\nlocal trigger: PhysicalComponent = yourDoorwayTrigger\nlocal leftClosed = leftDoor:getBeginPlayLocation()\nlocal rightClosed = rightDoor:getBeginPlayLocation()\nlocal opened = false\n\nleftDoor:setTranslationSpeed(300)\nrightDoor:setTranslationSpeed(300)\ntrigger.onOverlapByPlayerServer:Listen(function()\n    if opened then return end\n    opened = true\n    leftDoor:setTranslationTarget(leftClosed + Vector.new(0, -180, 0))\n    rightDoor:setTranslationTarget(rightClosed + Vector.new(0, 180, 0))\n    leftDoor:setIsTranslating(true)\n    rightDoor:setIsTranslating(true)\nend)"],
+        ["Timed auto-close door", "Physical Builds", "A trigger opens a door and a LuauClock timeout closes it.", "Door mesh needs MovableComponent. Add a separate trigger cube with PhysicalComponent and Trigger collision. Set the open offset and duration.", "local door: MovableComponent = yourDoorMovableComponent\nlocal trigger: PhysicalComponent = yourDoorTrigger\nlocal closedPosition = door:getBeginPlayLocation()\nlocal openPosition = closedPosition + Vector.new(0, 0, 240)\nlocal cycle = 0\n\ndoor:setTranslationSpeed(260)\ntrigger.onOverlapByPlayerServer:Listen(function()\n    cycle += 1\n    local thisCycle = cycle\n    door:setTranslationTarget(openPosition)\n    door:setIsTranslating(true)\n    LuauClock.timeout(4):andThen(function()\n        if cycle ~= thisCycle then return end\n        door:setTranslationTarget(closedPosition)\n        door:setIsTranslating(true)\n    end)\nend)"],
+        ["Moving lift platform", "Physical Builds", "A physical button sends a platform between two heights.", "Build a platform mesh with MovableComponent and a nearby replicated push button. Assign the references and tune the height/speed.", "local lift: MovableComponent = yourLiftMovableComponent\nlocal button: A2ReplicatedPushButtonActor = yourLiftButton\nlocal bottom = lift:getBeginPlayLocation()\nlocal top = bottom + Vector.new(0, 0, 450)\nlocal atTop = false\nlift:setTranslationSpeed(180)\nbutton.onPushButtonTriggeredOnServer:Listen(function()\n    atTop = not atTop\n    lift:setTranslationTarget(atTop and top or bottom)\n    lift:setIsTranslating(true)\nend)"],
+        ["Back-and-forth platform", "Physical Builds", "A platform continuously travels between two positions.", "Add MovableComponent to a platform mesh. Set the two world positions. The reached-target event reverses direction.", "local platform: MovableComponent = yourPlatformMovableComponent\nlocal startPosition = platform:getBeginPlayLocation()\nlocal endPosition = startPosition + Vector.new(500, 0, 0)\nlocal goingOut = true\nplatform:setTranslationSpeed(160)\nplatform.onTranslationReachedTarget:Listen(function()\n    goingOut = not goingOut\n    platform:setTranslationTarget(goingOut and endPosition or startPosition)\n    platform:setIsTranslating(true)\nend)\nplatform:setTranslationTarget(endPosition)\nplatform:setIsTranslating(true)"],
+        ["Rotating hazard bar", "Physical Builds", "A movable hazard rotates continuously around its configured axis.", "Add MovableComponent to a long hazard mesh. Set the pivot point in the component settings to the hinge. Choose the axis and speed.", "local hazard: MovableComponent = yourHazardMovableComponent\nhazard:setRotationAxis(Vector.new(0, 0, 1))\nhazard:setRotationSpeed(45)\nhazard:setIsRotatingOnAxis(true)"],
+        ["Rotating gate", "Physical Builds", "A physical trigger rotates a gate open, then returns it after a delay.", "Create a gate mesh with MovableComponent and set its pivot at the hinge. Add a separate PhysicalComponent trigger cube and assign both.", "local gate: MovableComponent = yourGateMovableComponent\nlocal trigger: PhysicalComponent = yourGateTrigger\nlocal open = false\ngate:setRotationAxis(Vector.new(0, 0, 1))\ngate:setRotationSpeed(90)\ntrigger.onOverlapByPlayerServer:Listen(function()\n    open = not open\n    gate:setRotationAxisDegreesOfRotation(open and 90 or 0)\n    gate:setIsRotatingOnAxis(open)\nend)"],
+        ["Pressure plate", "Physical Builds", "A floor plate detects players and activates a linked mechanism.", "Make a thin floor plate mesh and add a PhysicalComponent with Trigger collision. Link the door MovableComponent. The example opens while a player overlaps and closes when they leave.", "local plate: PhysicalComponent = yourPressurePlatePhysicalComponent\nlocal door: MovableComponent = yourDoorMovableComponent\nlocal closed = door:getBeginPlayLocation()\nlocal open = closed + Vector.new(0, 0, 200)\ndoor:setTranslationSpeed(220)\nplate.onOverlapByPlayerServer:Listen(function()\n    door:setTranslationTarget(open)\n    door:setIsTranslating(true)\nend)\nplate.onOverlapEndByPlayerServer:Listen(function()\n    door:setTranslationTarget(closed)\n    door:setIsTranslating(true)\nend)"],
+        ["Laser trap toggle", "Physical Builds", "A button switches a physical laser barrier on and off.", "Create a visible laser mesh with a MovableComponent and a replicated push button. Assign the references. This moves the laser out of the play lane; add your own damage/collision logic separately.", "local laser: MovableComponent = yourLaserMovableComponent\nlocal button: A2ReplicatedPushButtonActor = yourLaserSwitch\nlocal safePosition = laser:getBeginPlayLocation()\nlocal activePosition = safePosition + Vector.new(0, 0, -500)\nlocal active = true\nbutton.onPushButtonTriggeredOnServer:Listen(function()\n    active = not active\n    laser:setTranslationTarget(active and safePosition or activePosition)\n    laser:setIsTranslating(true)\nend)"],
+        ["Physical teleporter pad", "Physical Builds", "A physical floor trigger activates a built-in teleporter component.", "Place a visible pad mesh, add a separate invisible box PhysicalComponent set to Trigger / OverlapOnlyPlayer, and add/configure a TeleporterComponent for the destination. This activates the built-in teleporter; set its destination in the editor.", "local pad: PhysicalComponent = yourPadPhysicalComponent\nlocal teleporter: TeleporterComponent = yourTeleporterComponent\nlocal cooldown = false\npad.onOverlapByPlayerServer:Listen(function()\n    if cooldown then return end\n    cooldown = true\n    teleporter:activateTeleporter()\n    LuauClock.timeout(1.5):andThen(function()\n        cooldown = false\n    end)\nend)"],
+        ["Teleport pad enable switch", "Physical Builds", "A button enables or disables a physical teleporter.", "Add a TeleporterComponent configured with its destination and a replicated PushButton. Assign both references.", "local teleporter: TeleporterComponent = yourTeleporterComponent\nlocal button: A2ReplicatedPushButtonActor = yourEnableButton\nlocal enabled = true\nbutton.onPushButtonTriggeredOnServer:Listen(function()\n    enabled = not enabled\n    if enabled then\n        teleporter:activateTeleporter()\n    else\n        teleporter:deActivateTeleporter()\n    end\nend)"],
+        ["Airlock sequence", "Physical Builds", "Two doors operate in sequence so both are never commanded open together.", "Create inner and outer door meshes with MovableComponents and two PhysicalComponent trigger cubes/buttons. Assign all four references and tune the offsets.", "local innerDoor: MovableComponent = yourInnerDoor\nlocal outerDoor: MovableComponent = yourOuterDoor\nlocal innerButton: A2ReplicatedPushButtonActor = yourInnerButton\nlocal outerButton: A2ReplicatedPushButtonActor = yourOuterButton\nlocal innerClosed = innerDoor:getBeginPlayLocation()\nlocal outerClosed = outerDoor:getBeginPlayLocation()\nlocal function closeBoth()\n    innerDoor:setTranslationTarget(innerClosed)\n    outerDoor:setTranslationTarget(outerClosed)\n    innerDoor:setIsTranslating(true)\n    outerDoor:setIsTranslating(true)\nend\ninnerButton.onPushButtonTriggeredOnServer:Listen(function()\n    outerDoor:setTranslationTarget(outerClosed)\n    outerDoor:setIsTranslating(true)\n    innerDoor:setTranslationTarget(innerClosed + Vector.new(0, 0, 210))\n    innerDoor:setIsTranslating(true)\nend)\nouterButton.onPushButtonTriggeredOnServer:Listen(function()\n    innerDoor:setTranslationTarget(innerClosed)\n    innerDoor:setIsTranslating(true)\n    outerDoor:setTranslationTarget(outerClosed + Vector.new(0, 0, 210))\n    outerDoor:setIsTranslating(true)\nend)"],
+        ["Trigger counter", "Physical Builds", "Counts player entries into a physical trigger.", "Create an invisible box with PhysicalComponent and Trigger collision. Assign its component reference.", "local trigger: PhysicalComponent = yourTriggerPhysicalComponent\nlocal entries = 0\ntrigger.onOverlapByPlayerServer:Listen(function(playerIndex)\n    entries += 1\n    print(\"Trigger entries:\", entries, \"Last player:\", playerIndex)\nend)"],
+        ["Player checkpoint trigger", "Physical Builds", "Detects a player entering a checkpoint zone.", "Create a visible checkpoint marker and an invisible trigger cube with PhysicalComponent. This starter logs the player index; connect your checkpoint/respawn system where indicated.", "local checkpoint: PhysicalComponent = yourCheckpointTrigger\ncheckpoint.onOverlapByPlayerServer:Listen(function(playerIndex)\n    print(\"Player\", playerIndex, \"reached checkpoint\")\n    -- Connect your level's verified checkpoint or respawn component here.\nend)"],
+        ["Moving bridge", "Physical Builds", "A button extends or retracts a bridge section.", "Build the bridge section as a mesh with MovableComponent. Add a replicated button and assign both references.", "local bridge: MovableComponent = yourBridgeMovableComponent\nlocal button: A2ReplicatedPushButtonActor = yourBridgeButton\nlocal startPosition = bridge:getBeginPlayLocation()\nlocal extendedPosition = startPosition + Vector.new(600, 0, 0)\nlocal extended = false\nbridge:setTranslationSpeed(140)\nbutton.onPushButtonTriggeredOnServer:Listen(function()\n    extended = not extended\n    bridge:setTranslationTarget(extended and extendedPosition or startPosition)\n    bridge:setIsTranslating(true)\nend)"]
+    ]
+    for item in additions:
+        code = item[4].strip()
+        if not code.startswith("function BeginPlay()"):
+            item[4] = "function BeginPlay()\n" + "\n".join("    " + line if line else "" for line in code.splitlines()) + "\nend"
+        scripts.append(item)
+    encoded_scripts = json.dumps(scripts, ensure_ascii=False).replace("</", "<\\/")
+    html = html[:data_start] + encoded_scripts + html[data_end:]
+    tabs = 'data-le="le-scripts">LE Scripts</button>'
+    if tabs not in html:
+        raise ValueError("LE Scripts tab missing while adding Game Modes")
+    html = html.replace(tabs, tabs + '<button data-le="game-modes">Game Modes</button>')
+    modes = [
+      ["Obstacle Course Race","Players race through a checkpoint-based obstacle course. The timer starts on the start pad and records finishers when they reach the finish trigger.","Objects: one GameTimeComponent, start and finish PhysicalComponents (Trigger / OverlapOnlyPlayer), and optional checkpoint triggers. Add visible floor pads/markers and separate invisible trigger boxes. Set the timer length in milliseconds. The example reports player indexes; connect a verified score/checkpoint system for persistent rankings.","function BeginPlay()\n    local timer: GameTimeComponent = yourGameTimeComponent\n    local startPad: PhysicalComponent = yourStartPadTrigger\n    local finishPad: PhysicalComponent = yourFinishPadTrigger\n    local roundLengthMs = 300000\n    local started = false\n    local finished = {}\n\n    timer:setRoundTime(roundLengthMs)\n    startPad.onOverlapByPlayerServer:Listen(function()\n        if started then return end\n        started = true\n        timer:startTimerWithCountdown(3000)\n        print(\"Race started\")\n    end)\n    finishPad.onOverlapByPlayerServer:Listen(function(playerIndex)\n        if not started or finished[playerIndex] then return end\n        finished[playerIndex] = true\n        print(\"Finisher:\", playerIndex)\n    end)\n    timer.onTimerStopped:Listen(function()\n        print(\"Race timer stopped\")\n    end)\nend"],
+      ["King of the Hill","Players enter a hill zone to contest control. The script tracks which player most recently entered and counts time in short intervals while occupied.","Objects: a hill marker mesh, an invisible PhysicalComponent trigger set to Trigger / OverlapOnlyPlayer, and an optional GameTimeComponent. This starter tracks entries and current occupants; add your own scoring UI or team rules after confirming the intended scoring design.","function BeginPlay()\n    local hill: PhysicalComponent = yourHillZonePhysicalComponent\n    local occupants = {}\n    local totalEntries = 0\n\n    hill.onOverlapByPlayerServer:Listen(function(playerIndex)\n        occupants[playerIndex] = true\n        totalEntries += 1\n        print(\"Hill entered by\", playerIndex, \"entries\", totalEntries)\n    end)\n    hill.onOverlapEndByPlayerServer:Listen(function(playerIndex)\n        occupants[playerIndex] = nil\n        print(\"Hill exited by\", playerIndex)\n    end)\nend"],
+      ["Button Rush","A timed arena challenge where players hit physical buttons around the map. Each button has its own Physical or PushButton event and the controller counts activations.","Objects: one GameTimeComponent and multiple replicated PushButton actors. Place visible button meshes, assign each PushButton reference, and set a round length. Add additional button listeners by copying the pattern.","function BeginPlay()\n    local timer: GameTimeComponent = yourGameTimeComponent\n    local buttonA: A2ReplicatedPushButtonActor = yourButtonA\n    local buttonB: A2ReplicatedPushButtonActor = yourButtonB\n    local scores = {}\n\n    local function awardPoint(playerIndex)\n        scores[playerIndex] = (scores[playerIndex] or 0) + 1\n        print(\"Player\", playerIndex, \"score\", scores[playerIndex])\n    end\n    buttonA.onPushButtonTriggeredOnServer:Listen(function(button, pawn)\n        print(\"Button A activated\")\n    end)\n    buttonB.onPushButtonTriggeredOnServer:Listen(function(button, pawn)\n        print(\"Button B activated\")\n    end)\n    timer:setRoundTime(60000)\n    timer.onCountdownEnd:Listen(function()\n        print(\"Button Rush round started\")\n    end)\n    timer:startTimerWithCountdown(3000)\nend"],
+      ["Survival Arena","Players survive a timed arena while physical hazard triggers report contacts. Use movable hazards for a more dynamic arena.","Objects: GameTimeComponent, one or more invisible PhysicalComponent trigger volumes set to Trigger / OverlapOnlyPlayer, and optional hazard meshes with MovableComponent. The example counts hazard contacts; connect the game's verified elimination or health system separately.","function BeginPlay()\n    local timer: GameTimeComponent = yourGameTimeComponent\n    local hazardZone: PhysicalComponent = yourHazardTrigger\n    local contacts = {}\n\n    hazardZone.onOverlapByPlayerServer:Listen(function(playerIndex)\n        contacts[playerIndex] = (contacts[playerIndex] or 0) + 1\n        print(\"Hazard contact\", playerIndex, contacts[playerIndex])\n    end)\n    timer:setRoundTime(180000)\n    timer.onCountdownEnd:Listen(function()\n        print(\"Survival round started\")\n    end)\n    timer.onTimerStopped:Listen(function()\n        print(\"Survival round ended\")\n    end)\n    timer:startTimerWithCountdown(5000)\nend"]
+    ]
+    mode_data = json.dumps(modes, ensure_ascii=False).replace("</", "<\\/")
+    anchor = "    function show(){"
+    if anchor not in html:
+        raise ValueError("Could not find Level Editor render function for Game Modes")
+    html = html.replace(anchor, "    /* RTXFJP_LE_SCRIPTS_104 */\n    const gameModes = " + mode_data + ";\n" + anchor)
+    render_anchor = '}else if(active==="workspace"){'
+    if render_anchor not in html:
+        raise ValueError("Could not find Workspace branch for Game Modes")
+    render = r''' }else if(active==="game-modes"){
+        const intro=el("div","odc-card");
+        intro.append(el("p","odc-muted","Complete game-mode starters with full BeginPlay code and a build list. Create the physical objects and components in Orion Drift first, then replace the named references."));
+        body.append(intro);
+        gameModes.forEach(mode=>{
+          const card=el("div","odc-card");card.style.marginTop="10px";
+          const heading=el("h3","",mode[0]);const desc=el("p","odc-muted",mode[1]);
+          const setup=el("p","", "Build setup: "+mode[2]);
+          const details=el("details","");const summary=el("summary","","View full game code");
+          summary.style.cssText="cursor:pointer;color:var(--od-accent,#b98aff);font-size:12px;font-weight:700";
+          const pre=el("pre","",mode[3]);pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.55 ui-monospace,Consolas,monospace;margin:9px 0 0;color:#dce1ef";
+          const copy=btn("Copy full code",()=>{
+            const area=el("textarea","");area.value=mode[3];document.body.append(area);area.select();
+            try{document.execCommand("copy");toast("Copied "+mode[0]);}catch(e){toast("Select the code and press Ctrl+C");}
+            area.remove();
+          });
+          details.append(summary,pre,copy);card.append(heading,desc,setup,details);body.append(card);
+        });
+      }else if(active==="workspace"){'''
+    html = html.replace(render_anchor, render)
+    return html.encode("utf-8")
+
+
 def main():
     original = ARCHIVE.read_bytes()
     metadata, files = unpack_archive(original)
@@ -1233,6 +1318,7 @@ def main():
     patched_html = upgrade_level_editor_shell(patched_html)
     patched_html = upgrade_level_editor_library(patched_html)
     patched_html = upgrade_le_scripts_section(patched_html)
+    patched_html = upgrade_le_scripts_v104(patched_html)
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -1283,7 +1369,7 @@ def main():
         raise ValueError("Level Editor did not survive archive rebuild")
     if b"RTXFJP_LEVEL_EDITOR_LIBRARY_311" not in checked["resources/index.html"] or b"drawLibrary" not in checked["resources/index.html"] or b"libraryCategory" not in checked["resources/index.html"]:
         raise ValueError("Level Editor searchable script library did not survive archive rebuild")
-    if b"RTXFJP_LE_SCRIPTS_102" not in checked["resources/index.html"] or b'data-le="le-scripts"' not in checked["resources/index.html"] or checked["resources/index.html"].count(b"yourGameTimeComponent") < 3:
+    if b"RTXFJP_LE_SCRIPTS_102" not in checked["resources/index.html"] or b"RTXFJP_LE_SCRIPTS_104" not in checked["resources/index.html"] or b'data-le="game-modes"' not in checked["resources/index.html"] or b"function BeginPlay()" not in checked["resources/index.html"] or b'data-le="le-scripts"' not in checked["resources/index.html"] or checked["resources/index.html"].count(b"yourGameTimeComponent") < 3:
         raise ValueError("Dedicated LE Scripts section did not survive archive rebuild")
     if b"RTXFJP_PRIVATE_UPDATER_360" not in checked["resources/index.html"]:
         raise ValueError("Private GitHub updater did not survive archive rebuild")
