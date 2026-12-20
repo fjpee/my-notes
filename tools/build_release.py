@@ -318,7 +318,10 @@ def upgrade_orion_dashboard(html_bytes: bytes) -> bytes:
     html = html_bytes.decode("utf-8")
     marker = "RTXFJP_ORION_CONTROL_350"
     if marker in html:
-        return html_bytes
+        html = html.replace('p.textContent=on?"Saved":"Not set";', 'p.textContent=on?"In memory":"Not set";', 1)
+        html = html.replace('id="odcStationCount">—</span>', 'id="odcTableCount">—</span>', 1)
+        html = html.replace('put("odcStationCount",rows.length+" stations shown");', 'put("odcStationCount",rows.length+" stations");put("odcTableCount",rows.length+" shown");', 1)
+        return html.encode("utf-8")
     old_key = '    function getKey(){ try{return (localStorage.getItem(OD_KEY)||"").trim();}catch(e){return "";} }\n    function setKey(k){ try{localStorage.setItem(OD_KEY,(k||"").trim());}catch(e){} }'
     new_key = '    let sessionApiKey="";\n    function getKey(){ return sessionApiKey; }\n    function setKey(k){ sessionApiKey=(k||"").trim(); }\n    try{ localStorage.removeItem(OD_KEY); }catch(e){}'
     if html.count(old_key) != 1:
@@ -343,6 +346,9 @@ def upgrade_orion_dashboard(html_bytes: bytes) -> bytes:
     script_anchor = '    function setPane(name){'
     if html.count(script_anchor) != 1: raise ValueError("Could not find Orion pane controller")
     html = html.replace(script_anchor, ORION_CONTROL_JS + "\n" + script_anchor, 1)
+    html = html.replace('p.textContent=on?"Saved":"Not set";', 'p.textContent=on?"In memory":"Not set";', 1)
+    html = html.replace('id="odcStationCount">—</span>', 'id="odcTableCount">—</span>', 1)
+    html = html.replace('put("odcStationCount",rows.length+" stations shown");', 'put("odcStationCount",rows.length+" stations");put("odcTableCount",rows.length+" shown");', 1)
     return html.encode("utf-8")
 
 
