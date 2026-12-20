@@ -1254,6 +1254,7 @@ def upgrade_le_scripts_v104(html_bytes: bytes) -> bytes:
             item[4] = "function BeginPlay()\n" + "\n".join("    " + line if line else "" for line in code.splitlines()) + "\nend"
         scripts.append(item)
     encoded_scripts = json.dumps(scripts, ensure_ascii=False).replace("</", "<\\/")
+    html = html.replace(original_data, encoded_scripts)
     html = html[:data_start] + encoded_scripts + html[data_end:]
     tabs = 'data-le="le-scripts">LE Scripts</button>'
     if tabs not in html:
