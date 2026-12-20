@@ -1,4 +1,4 @@
 {
-  "version": "3.3.1",
-  "notes": "• Removed Session tab\n• Appearance → real layout themes: Neon, Cyber, Terminal, Ocean, Soft, OLED\n• Structure options: Standard, Top bar, Editor focus, Board\n• Roles tab: Quick add Player / Staff by typing a name\n• Scraprun: Next course + Random buttons\n• Top bar: restored desktop utilities, including App Hub, update and backup controls"
+  "version": "3.4.0",
+  "notes": "• Removed Session tab\n• Appearance → real layout themes: Neon, Cyber, Terminal, Ocean, Soft, OLED\n• Structure options: Standard, Top bar, Editor focus, Board\n• Roles tab: Quick add Player / Staff by typing a name\n• Scraprun: Next course + Random buttons\n• Top bar: restored desktop utilities, including App Hub, update and backup controls\n• Command palette (Ctrl+K): search notes and launch tools from one place\n• Templates: meeting, journal, project plan, task list and idea\n• Tags: add comma-separated tags and include them in note search\n• Note tools: safe duplicate and individual Markdown export\n• Writing statistics and clearer local auto-save status"
 }
