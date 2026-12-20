@@ -1,4 +1,4 @@
 {
-  "version": "1.4.0",
-  "notes": "• App Hub: bigger launcher with app cards, icons, and Browse…\n• Main app dropdown in the sidebar — pick your favourite and open it in one click\n• Star any app to set it as Main\n• Add custom apps with emoji icons\n• Sort row + toasts restored/polished\n• Still includes attachments, focus mode, shortcuts"
+  "version": "2.0.0",
+  "notes": "• Rebranded to RTXFjp's Utilities\n• New Dashboard tab for Orion Drift\n• Save API key locally (x-api-key)\n• Toggle Event Host role on Creator Events for RTXFjp\n• Load fleet JSON, fleet config, station list\n• Player lookup + quick links to Station Dashboard\n• Notes, App Hub, attachments, updates still included"
 }
