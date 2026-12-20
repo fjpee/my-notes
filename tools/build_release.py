@@ -1857,7 +1857,7 @@ def main():
         raise ValueError(f"Expected update.json version 3.3.0 or {VERSION}, found {manifest.get('version')!r}")
     notes = "\n".join([
         "Version 1.0.5: corrected the Level Editor script lifecycle. Reusable snippets stay unwrapped; each complete Game Mode has one BeginPlay entry point with its local state, helpers and event listeners inside it.",
-        "The 80-example searchable LE Scripts library remains available across 12 categories, including physical doors, lifts, platforms, hazards, triggers and teleporter examples.",
+        "The 81-example searchable LE Scripts library remains available across 12 categories, including physical doors, lifts, platforms, hazards, triggers and teleporter examples.",
         "Added seven complete Game Modes: Checkpoint Rally, Hill Control, Button Rush, Survival Gauntlet, Switch Puzzle Escape, Disc Goal Match and Payload Escort.",
         "Corrected event subscriptions to the documented .Listen(callback) form and aligned the examples with the generated Orion Drift Luau API declarations.",
         "Preserves Notes, Dashboard, local Workspace, API reference, snippets, updater and existing app data. Level objects and component references still need to be assigned and tested in Orion Drift."
