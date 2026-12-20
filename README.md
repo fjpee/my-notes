@@ -46,7 +46,7 @@ Automatic Scraprun round-end course switching is not included because a reliable
 
 Use **Check for updates** in the installed app if the updater is configured for your private repository. A private repository requires an authorised, read-only GitHub credential; never use a service-role key or a token with write access for app updates. Do not paste credentials into source files, commits, issues or chat.
 
-The release workflow rebuilds `resources.neu` and updates `update.json` (including the separate app version and legacy compatibility bridge); it does **not** rebuild the Windows executable. Back up your data before replacing app resources. If the in-app updater cannot access the private release, use the repository's authenticated release/download process rather than making the repository public.
+The release workflow rebuilds `resources.neu` and updates `update.json` (using the actual app version); it does **not** rebuild the Windows executable. Back up your data before replacing app resources. If the in-app updater cannot access the private release, use the repository's authenticated release/download process rather than making the repository public.
 
 ## Backups
 
