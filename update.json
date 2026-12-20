@@ -1,4 +1,4 @@
 {
-  "version": "2.4.0",
-  "notes": "• Config applies ONLY the keys you choose (Weekly / Scraprun / whitelist / custom) — no fleet dump\n• Target server dropdown separate from JSON view\n• Weekly Structures: full parkour list → apply/remove CustomGamemodes.1200_Full_Weekly_Parkour\n• Scraprun list → apply/remove trapbundleguid only\n• Add/remove any single config string\n• Roles by username (Players-tab style) via user_roles API — works without existing roles\n• Timers still support 30s and custom durations"
+  "version": "2.5.0",
+  "notes": "• FIXED: loads pure station overrides only (include_fleet_config=false) — fleet JSON no longer dumped into station\n• Remove line fully DELETEs the key from station JSON (not empty string)\n• My sections: build your own Weekly/Scraprun-style dropdowns (name + key + options)\n• Show merged (fleet+station) is view-only\n• Weekly / Scraprun / single key apply only the keys you choose"
 }
