@@ -336,6 +336,7 @@ def upgrade_orion_dashboard(html_bytes: bytes) -> bytes:
     html = html.replace(sort_anchor, sort_anchor + '\n      renderControlCentre();', 1)
     html = html.replace('<h3>API key</h3>', '<h3>Session API key</h3>', 1)
     html = html.replace('placeholder="Service API key"', 'placeholder="Paste API key for this session only"', 1)
+    html = html.replace('p.textContent=on?"Saved":"Not set";', 'p.textContent=on?"In memory":"Not set";', 1)
     style_end = html.rfind("</style>")
     if style_end < 0: raise ValueError("Could not find CSS style block")
     html = html[:style_end] + ORION_CONTROL_CSS + "\n" + html[style_end:]
