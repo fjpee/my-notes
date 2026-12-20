@@ -530,10 +530,12 @@ def upgrade_private_updater(html_bytes: bytes) -> bytes:
         const encoded = await githubFile(repo, "update.json");
         const m = JSON.parse(decodeGitHubText(encoded));
         if (!m || !m.version) throw new Error("update.json looks wrong.");
-        lastVersion = String(m.version);
+        const manifestVersion = String(m.version);
+        const appVersion = String(m.appVersion || m.version);
+        lastVersion = appVersion;
         lastNotes = String(m.notes || m.changelog || "").trim();
-        const resetFromLegacyVersion = lastVersion === "1.0.0" && cmp(cur(), "3.10.0") >= 0;
-        if (cmp(lastVersion, cur()) > 0 || resetFromLegacyVersion) emit({ type:"available", version:lastVersion, notes:lastNotes });
+        const resetFromLegacyVersion = manifestVersion === "3.10.1" && cmp(cur(), "3.10.0") >= 0;
+        if (cmp(appVersion, cur()) > 0 || resetFromLegacyVersion) emit({ type:"available", version:lastVersion, notes:lastNotes });
         else emit({ type:"none", version:lastVersion, notes:lastNotes });
       } catch(e){ emit({ type:"error", message:String((e && e.message) || "Couldn't reach GitHub. Check your internet and token.").slice(0,240) }); }
     }
