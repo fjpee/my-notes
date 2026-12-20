@@ -382,7 +382,7 @@ def main():
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    if str(manifest.get("version", "")) not in {"3.3.0", "3.3.1", VERSION}:
+    if str(manifest.get("version", "")) not in {"3.3.0", "3.3.1", "3.4.0", VERSION}:
         raise ValueError(f"Expected update.json version 3.3.0 or {VERSION}, found {manifest.get('version')!r}")
     notes = str(manifest.get("notes", manifest.get("changelog", ""))).strip()
     release_notes = [
@@ -391,7 +391,11 @@ def main():
         "• Templates: meeting, journal, project plan, task list and idea",
         "• Tags: add comma-separated tags and include them in note search",
         "• Note tools: safe duplicate and individual Markdown export",
-        "• Writing statistics and clearer local auto-save status"
+        "• Writing statistics and clearer local auto-save status",
+        "• Orion Control Centre: redesigned fleet overview and station browser",
+        "• Player lookup and consolidated role management",
+        "• Station tools grouped into one navigation area",
+        "• Orion API key held in memory for the current session only"
     ]
     for release_note in release_notes:
         if release_note not in notes:
