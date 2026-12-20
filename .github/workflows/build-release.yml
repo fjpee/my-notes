@@ -49,30 +49,7 @@ jobs:
           import re
           from pathlib import Path
           builder = Path("tools/build_release.py").read_text(encoding="utf-8")
-          match = re.search(r'^VERSION\s*=\s*"([^"]+)", builder, re.M)
-          assert match, "Builder version constant is missing"
-          expected = match.group(1)
-          manifest = json.loads(Path("update.json").read_text(encoding="utf-8"))
-          assert manifest.get("version") == expected, manifest
-          assert manifest.get("appVersion") == expected, manifest
-          assert manifest.get("notes"), "Release notes are missing"
-          archive = Path("resources.neu")
-          assert archive.is_file() and archive.stat().st_size > 0
-          print(f"Verified app version {expected} ({archive.stat().st_size} archive bytes)")
-          PY
-
-      - name: Commit verified release files
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add resources.neu update.json
-          if git diff --cached --quiet; then
-            echo "Release files are already up to date."
-          else
-            git commit -m "Build verified app release"
-            git push origin HEAD:main
-          fi
-, builder, re.M)
+          match = re.search(r'^VERSION = "([^"]+)"$', builder, re.M)
           assert match, "Builder version constant is missing"
           expected = match.group(1)
           manifest = json.loads(Path("update.json").read_text(encoding="utf-8"))
