@@ -608,7 +608,7 @@ def main():
     if str(manifest.get("version", "")) not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", VERSION}:
         raise ValueError(f"Expected update.json version 3.3.0 or {VERSION}, found {manifest.get('version')!r}")
     notes = str(manifest.get("notes", manifest.get("changelog", ""))).strip()
-    notes = "\\n".join(line for line in notes.splitlines() if "Custom Control Centre name:" not in line and "Quick Tools:" not in line)
+    notes = "\n".join(line for line in notes.splitlines() if "Custom Control Centre name:" not in line and "Quick Tools:" not in line)
     release_notes = [
         "• Top bar: restored desktop utilities, including App Hub, update and backup controls",
         "• Command palette (Ctrl+K): search notes and launch tools from one place",
