@@ -1,9 +1,8 @@
-name: Build personal app release
+name: Build and verify personal app release
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - "tools/build_release.py"
       - ".github/workflows/build-release.yml"
@@ -18,9 +17,11 @@ concurrency:
 
 jobs:
   build-release:
+    name: Build resources archive
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Check out repository
+      - name: Check out main
         uses: actions/checkout@v4
         with:
           ref: main
@@ -30,11 +31,28 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: "pip"
 
-      - name: Build and verify resources.neu
+      - name: Check builder syntax
+        run: python -m py_compile tools/build_release.py
+
+      - name: Build and verify resources.neu and update.json
         run: python tools/build_release.py
 
-      - name: Commit release files
+      - name: Verify release manifest
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("update.json").read_text(encoding="utf-8"))
+          assert manifest.get("version") == "3.7.0", manifest
+          assert manifest.get("notes"), "Release notes are missing"
+          archive = Path("resources.neu")
+          assert archive.is_file() and archive.stat().st_size > 0
+          print(f"Verified app version {manifest['version']} ({archive.stat().st_size} archive bytes)")
+          PY
+
+      - name: Commit verified release files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -42,6 +60,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Release files are already up to date."
           else
-            git commit -m "Build personal app release"
+            git commit -m "Build verified app release"
             git push origin HEAD:main
           fi
