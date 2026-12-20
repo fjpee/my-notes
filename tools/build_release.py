@@ -1050,7 +1050,7 @@ def upgrade_level_editor_library(html_bytes: bytes) -> bytes:
         "local function handleSharedWorldChange()\n    if not LuauNetwork.hasWorldAuthority() then return end\n    -- Put replicated/shared world changes here.\n    print(\"Handled by world authority\")\nend\nhandleSharedWorldChange()"
       ]
     ]
-    library_js = "/* RTXFJP_LEVEL_EDITOR_LIBRARY_310 */\ntemplates.push(" + json.dumps(extra_templates, ensure_ascii=False) + ");"
+    library_js = "/* RTXFJP_LEVEL_EDITOR_LIBRARY_310 */\ntemplates.push(..."+ json.dumps(extra_templates, ensure_ascii=False) + ");"
     start = html.find("const templates=[")
     show = html.find("function show(){", start)
     if start < 0 or show < 0:
