@@ -1,4 +1,4 @@
 {
-  "version": "2.5.0",
-  "notes": "• FIXED: loads pure station overrides only (include_fleet_config=false) — fleet JSON no longer dumped into station\n• Remove line fully DELETEs the key from station JSON (not empty string)\n• My sections: build your own Weekly/Scraprun-style dropdowns (name + key + options)\n• Show merged (fleet+station) is view-only\n• Weekly / Scraprun / single key apply only the keys you choose"
+  "version": "3.0.0",
+  "notes": "• BIG update: tabbed Creator Events dashboard\n• Roles: type any name → Player / Event Staff (no roster required)\n• Saved Strings: paste \"key\": \"value\" → click anytime to apply\n• String Admins: save Organizer lists and apply in one click\n• Weekly / Scraprun with auto-remove timers\n• Random weekly / random scraprun\n• Rotate weeklies from week 1 upward (or scrapruns) on a timer\n• Station-only JSON + full key DELETE\n• Target server always in the top bar"
 }
