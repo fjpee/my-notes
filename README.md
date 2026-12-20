@@ -2,7 +2,7 @@
 
 A personal Windows desktop app for notes, organisation and everyday utilities. This private repository contains the Neutralino resource archive, release manifest and build tooling.
 
-**Current app version: 1.0.0**
+**Current app version: 1.0.1**
 
 This is a personal-use project, not a public software release.
 
@@ -20,9 +20,9 @@ The standalone Orion Drift Level Editor workspace includes a searchable script l
 - **Orion Control Centre:** fleet overview, station browser, player lookup, role management and grouped station tools.
 - **Scraprun:** manual Next course and Random controls.
 
-## Version 1.0.0
+## Version 1.0.1
 
-This is a version-number reset, not a feature rollback. The existing app features are retained; the app and updater now identify this build as 1.0.0.
+This is the first incremental release after the 1.0.0 version reset. The existing app features are retained; this update is numbered 1.0.1. Future updates will increment the patch number (1.0.2, 1.0.3, and so on) unless a larger version change is deliberately needed.
 
 ### Orion Drift dashboard
 - Fleet overview, station browser, player lookup and role management.
@@ -59,7 +59,7 @@ Use **Export backup** before significant changes and store the exported file out
 - `tools/build_release.py` patches and rebuilds the archive, verifies archive entries and embedded version information, and validates inline JavaScript.
 - `.github/workflows/build-release.yml` runs on relevant builder/workflow changes or by manual dispatch. It checks Python syntax, runs the builder, verifies the release manifest and commits the rebuilt archive and manifest together.
 
-Keep the embedded app version and manifest version in sync. The updater includes a one-time compatibility path so installations labelled 3.10.0 can receive this 1.0.0 reset build. A follow-up fix ensures existing private-updater builds also show the download action for the reset. The workflow intentionally does not claim to build or replace the Windows executable.
+Keep the embedded app version and manifest version in sync. The updater includes a one-time compatibility path so installations labelled 3.10.0 can receive this 1.0.1 reset build. A follow-up fix ensures existing private-updater builds also show the download action for the reset. The workflow intentionally does not claim to build or replace the Windows executable.
 
 ## Privacy and credentials
 
