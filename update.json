@@ -1,4 +1,4 @@
 {
-  "version": "3.2.0",
-  "notes": "• New Session tab: live hosting hub (host toggle, public/whitelist, scraprun next/random, quick roles, checklist)\n• Scraprun: Next course + Random; optional auto-next when server hits 0 players (API has no true round-end event)\n• Layout presets: Classic, Compact, Wide, Dense, Focus side\n• Notes | Session | Dashboard main modes"
+  "version": "3.3.0",
+  "notes": "• Removed Session tab\n• Appearance → real layout themes: Neon, Cyber, Terminal, Ocean, Soft, OLED\n• Structure options: Standard, Top bar, Editor focus, Board\n• Roles tab: Quick add Player / Staff by typing a name\n• Scraprun: Next course + Random buttons"
 }
