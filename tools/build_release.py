@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
 VERSION = "1.0.1"
-# Temporary manifest bridge: lets existing 3.10.0 updaters receive the 1.0.0 package.
-MANIFEST_VERSION = "3.10.1"
+# The one-time 3.10.x compatibility bridge is complete; publish the actual app version.
+MANIFEST_VERSION = VERSION
 
 OLD_RULE = (
     b".app.struct-stacked .side .nav,.app.struct-stacked .side .sec,"
@@ -1173,7 +1173,7 @@ def main():
         "• Orion Control Centre: redesigned fleet overview and station browser",
         "• Player lookup and consolidated role management",
         "• Station tools grouped into one navigation area",
-        "• Private GitHub updater: fine-grained read-only token saved locally; compatibility manifest separates appVersion from legacy bridge version",
+        "• Private GitHub updater: fine-grained read-only token saved locally; manifest now reports the actual app version",
         "• Live fleet player counts refresh automatically every 15 seconds",
         "• Dashboard expansion: fleet analytics, session activity history and saved favourite stations",
     ]
@@ -1223,7 +1223,7 @@ def main():
     ARCHIVE.write_bytes(rebuilt)
     print(f"Built {ARCHIVE.name}: {len(original)} -> {len(rebuilt)} bytes")
     print(f"Embedded app version: {VERSION}")
-    print(f"Update manifest version: {manifest['version']} (temporary compatibility bridge)")
+    print(f"Update manifest version: {manifest['version']}")
     print("Verified archive entries:", ", ".join(path for path, _, _ in check_files))
 
 if __name__ == "__main__":
