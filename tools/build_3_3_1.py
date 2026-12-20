@@ -74,7 +74,7 @@ def rebuild(metadata, files, replacements):
 
 
 PERSONAL_CSS = r"""
-/* RT XFJP_PERSONAL_UPGRADE_340 */
+/* RTXFJP_PERSONAL_UPGRADE_340 */
 .note-tag-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 .note-tag{font-size:10px;padding:2px 7px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
 .ed-tags{width:100%;margin-top:10px;background:var(--glass2);border:1px solid var(--line);border-radius:10px;padding:8px 11px;color:var(--text);outline:none}
@@ -102,7 +102,7 @@ PERSONAL_CSS = r"""
 """
 
 PERSONAL_JS = r"""
-  /* RT XFJP_PERSONAL_UPGRADE_340 — personal productivity layer */
+  /* RTXFJP_PERSONAL_UPGRADE_340 — personal productivity layer */
   function setSaveStatus(message){const el=$("#saveState");if(el)el.textContent=message;}
   function updateWordCount(){
     const n=curNote(),el=$("#noteMeta");if(!el||!n)return;
@@ -227,28 +227,18 @@ PERSONAL_JS = r"""
     else if(b.dataset.act==="exportmd")exportCurrentMarkdown();
   });
   setSaveStatus("Ready");if(curNote())updateWordCount();
-  /* End RT XFJP personal productivity layer */
+  /* End RTXFJP personal productivity layer */
 """
 
 def upgrade_html(html_bytes: bytes) -> bytes:
     html = html_bytes.decode("utf-8")
-    if "RT XFJP_PERSONAL_UPGRADE_340" in html:
+    if "RTXFJP_PERSONAL_UPGRADE_340" in html:
         return html_bytes
     replacements = [
         ('      pinned:!!n.pinned, created:+n.created||Date.now(), updated:+n.updated||Date.now(),',
          '      pinned:!!n.pinned, tags:(Array.isArray(n.tags)?n.tags:[]).map(t=>String(t).trim().slice(0,28)).filter(Boolean).slice(0,12), created:+n.created||Date.now(), updated:+n.updated||Date.now(),'),
         ('        const hay = (n.title + " " + n.body + " " + n.items.map(i => i.text).join(" ")).toLowerCase();',
          '        const hay = (n.title + " " + n.body + " " + n.items.map(i => i.text).join(" ") + " " + (n.tags||[]).join(" ")).toLowerCase();'),
-        ('        (f ? \'<span>\'+esc(f.icon)+\' \'+esc(f.name)+\'</span>\' : \'\')+\'</div></div>\';',
-         '        (f ? \'<span>\'+esc(f.icon)+\' \'+esc(f.name)+\'</span>\' : \'\')+\'</div>\'+((n.tags&&n.tags.length)?\'<div class="note-tag-row">\'+n.tags.map(t=>\'<span class="note-tag">#\'+esc(t)+\'</span>\').join("")+\'</div>\':\'\')+\'</div>\';'),
-        ('<button class="icon\'+(n.pinned?" on":"")+'" data-act="pin" title="Pin note">📌</button>\'+',
-         '<button class="icon\'+(n.pinned?" on":"")+'" data-act="pin" title="Pin note">📌</button>\'+\'<div class="ed-tools"><button class="btn" data-act="duplicate" title="Duplicate this note">⧉ Copy</button><button class="btn" data-act="exportmd" title="Export as Markdown">↧ .md</button></div>\'+'),
-        ('<div class="ed-scroll"><input id="edTitle" class="ed-title" placeholder="Title" maxlength="200">\'+\\n      \'<textarea id="edBody" class="ed-body" placeholder="Start writing…"></textarea>\'+',
-         '<div class="ed-scroll"><input id="edTitle" class="ed-title" placeholder="Title" maxlength="200">\'+\\n      \'<input id="edTags" class="ed-tags" placeholder="Tags · comma separated (e.g. personal, ideas, urgent)" maxlength="360">\'+\\n      \'<div class="note-meta" id="noteMeta"></div><textarea id="edBody" class="ed-body" placeholder="Start writing…"></textarea>\'+'),
-        ('    $("#edTitle").value = n.title;\\n    $("#edBody").value = n.body;',
-         '    $("#edTitle").value = n.title;\\n    $("#edTags").value = (n.tags||[]).join(", ");\\n    $("#edBody").value = n.body;'),
-        ('    renderChecklist(n); renderAttachments(n); autosize(); updateDate(n);',
-         '    renderChecklist(n); renderAttachments(n); autosize(); updateDate(n); updateWordCount(); setSaveStatus("Auto-save on");'),
         ('    const n = { id:uid(), title:"", body:"", folder:f, pinned:view.folder==="pinned", items:[], attachments:[], created:now, updated:now };',
          '    const n = { id:uid(), title:"", body:"", folder:f, pinned:view.folder==="pinned", tags:[], items:[], attachments:[], created:now, updated:now };'),
         ('    if (t.id === "edTitle") n.title = t.value;',
@@ -333,7 +323,7 @@ def main():
         raise ValueError("Top bar CSS fix did not survive archive rebuild")
     if json.loads(checked["neutralino.config.json"].decode("utf-8"))["version"] != VERSION:
         raise ValueError("Embedded application version did not update")
-    if b"RT XFJP_PERSONAL_UPGRADE_340" not in checked["resources/index.html"]:
+    if b"RTXFJP_PERSONAL_UPGRADE_340" not in checked["resources/index.html"]:
         raise ValueError("Personal features did not survive archive rebuild")
     for path, entry, content in check_files:
         if hashlib.sha256(content).hexdigest() != entry["integrity"]["hash"]:
