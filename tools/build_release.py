@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
-VERSION = "3.9.0"
+VERSION = "3.10.0"
 
 OLD_RULE = (
     b".app.struct-stacked .side .nav,.app.struct-stacked .side .sec,"
@@ -607,6 +607,26 @@ def upgrade_level_editor(html_bytes: bytes, api_source: str, definitions: dict) 
       ["Vector basics","-- X = forward, Y = right, Z = up\nlocal direction = Vector.new(1, 0, 0)\nlocal offset = Vector.new(0, 2, 1)\nlocal target = direction + offset\nprint(\"Target:\", target)\nprint(\"Distance:\", target:length())\n"],
       ["Server guard","-- Guard logic that must only run with world authority\nlocal function runServerAction()\n    if not LuauNetwork.hasWorldAuthority() then return end\n    print(\"Server-authoritative action\")\nend\n\nrunServerAction()\n"]
     ];
+
+    templates.push(["Timer: repeating task","-- createTimer runs the callback at the requested interval.\nlocal timerId = LuauClock.createTimer(5.0, function()\n    print(\"Five-second tick\")\nend)\n\n-- Keep timerId if your script later needs to manage this timer."],
+      ["Network: environment check","print(\"Standalone:\", LuauNetwork.isStandalone())\nprint(\"Server:\", LuauNetwork.isServer())\nprint(\"Client:\", LuauNetwork.isClient())\nprint(\"Networked world:\", LuauNetwork.isNetworkedWorld())\nprint(\"World authority:\", LuauNetwork.hasWorldAuthority())"],
+      ["Server-authority guard","local function runServerOnly()\n    if not LuauNetwork.hasWorldAuthority() then\n        return\n    end\n\n    -- Put world-changing / shared-state logic here.\n    print(\"Authoritative server logic\")\nend\n\nrunServerOnly()"],
+      ["Vector: direction constants","local forward = Vector.forwardVector\nlocal right = Vector.rightVector\nlocal up = Vector.upVector\n\nprint(\"Forward:\", forward)\nprint(\"Right:\", right)\nprint(\"Up:\", up)"],
+      ["Vector: math helpers","local a = Vector.new(10, 0, 0)\nlocal b = Vector.new(0, 10, 0)\n\nprint(\"Distance:\", Vector.distance(a, b))\nprint(\"Dot:\", Vector.dot(a, b))\nprint(\"Cross:\", Vector.cross(a, b))\nprint(\"Midpoint:\", Vector.lerp(a, b, 0.5))"],
+      ["Transform: create one","local position = Vector.new(100, 0, 50)\nlocal transform = Transform.new(position)\n\nprint(\"Created transform:\", transform)\n-- Assign this transform to a compatible component/property in your level."],
+      ["PushButton: local press listener","-- Replace this placeholder with a reference to your PushButton actor.\nlocal button: PushButton = yourButtonReference\n\nbutton.onPushButtonTriggeredLocally:Listen(function(triggeredButton, pawn)\n    print(\"Button pressed locally\")\n    -- pawn is the VRPawn that triggered the button.\nend)"],
+      ["Basic button: press event","-- Attach to a BasicButtonComponent reference from your level.\nlocal button: BasicButtonComponent = yourButtonComponent\n\nbutton.onButtonPressEvent:Listen(function()\n    print(\"Button press event\")\nend)"],
+      ["Ball spawner: grounded event","-- Replace with your BallSpawnerComponent reference.\nlocal spawner: BallSpawnerComponent = yourBallSpawner\n\nspawner.onBallGrounded:Listen(function()\n    print(\"The spawned ball touched the ground\")\nend)"],
+      ["Ball spawner: spawned event","-- Replace with your BallSpawnerComponent reference.\nlocal spawner: BallSpawnerComponent = yourBallSpawner\n\nspawner.discWasSpawnedWithDiscArg:Listen(function(disc)\n    print(\"Ball spawned:\", disc)\nend)"],
+      ["Spectator camera: basic setup","-- Use a SpectatorCamera reference available to your script.\nlocal camera: SpectatorCamera = yourCamera\ncamera.fieldOfView = 90\ncamera.positionSmoothing = 0.15\ncamera.rotationSmoothing = 0.15\ncamera.showNameTags = true"],
+      ["Spectator camera: look at target","-- Replace with your camera and target position references.\nlocal camera: SpectatorCamera = yourCamera\nlocal targetPosition = Vector.new(0, 0, 150)\n\ncamera.lookAtBasic(targetPosition)"],
+      ["Course: time limit settings","-- Set these on a Course actor reference in your level.\nlocal course: Course = yourCourse\ncourse.timeLimit = 180\ncourse.warningTimeLimit = 30\n\nprint(\"Course time limits configured\")"],
+      ["Scraprun: read teams","-- Replace with your ScraprunStatsTracker reference.\nlocal tracker: ScraprunStatsTracker = yourStatsTracker\n\nlocal runners = tracker.getRunnerTeam()\nlocal scrappers = tracker.getScrapperTeam()\nprint(\"Runner slots:\", #runners)\nprint(\"Scrapper slots:\", #scrappers)"],
+      ["Scraprun: stats tracker reset","-- Use the tracker reference configured in your level.\nlocal tracker: ScraprunStatsTracker = yourStatsTracker\n\nif LuauNetwork.hasWorldAuthority() then\n    tracker.resetStatsTracking()\n    tracker.startTrackingMatchStats()\nend"],
+      ["Teleporter: activate/deactivate","-- Replace with your TeleporterComponent reference.\nlocal teleporter: TeleporterComponent = yourTeleporter\n\nteleporter.activateTeleporter()\n-- Call teleporter.deActivateTeleporter() when you want to switch it off."],
+      ["Gravity: inspect local field","-- Replace with your A2GravityComponent reference.\nlocal gravity: A2GravityComponent = yourGravityComponent\n\nprint(\"Gravity strength:\", gravity.strength)\nprint(\"Gravity vector:\", gravity.gravity)\nif gravity.strength ~= 0 then\n    print(\"Local up:\", gravity.upDirection)\nend"],
+      ["Sound: server/client safety","-- A2SoundPlayer methods have server/client restrictions.\n-- Only call server-mute methods from authoritative server code.\nif LuauNetwork.hasWorldAuthority() then\n    -- Example: soundPlayer:setServerMuted(true)\n    print(\"Server authority available for sound controls\")\nelseif LuauNetwork.isClient() then\n    print(\"Client context: use client-only local mute controls\")\nend"],
+      ["Clock: world time","local now = LuauClock.getTime()\nprint(\"Current world time:\", now)\n\nlocal timerId = LuauClock.createTimer(10.0, function()\n    print(\"10-second timer tick at\", LuauClock.getTime())\nend)"]);
     function show(){root.querySelectorAll(".odc-view").forEach(v=>v.hidden=true);root.querySelectorAll("[data-odc-route],[data-extra-route]").forEach(b=>b.classList.toggle("active",b===navBtn));page.hidden=false;render();}
     function render(){
       body.innerHTML="";
@@ -649,6 +669,102 @@ def upgrade_level_editor(html_bytes: bytes, api_source: str, definitions: dict) 
     return html.encode("utf-8")
 
 
+
+def upgrade_level_editor_shell(html_bytes: bytes) -> bytes:
+    """Move Level Editor to a first-class app mode and repair scroll containers."""
+    html = html_bytes.decode("utf-8")
+    marker = "RTXFJP_LEVEL_EDITOR_TOP_310"
+    if marker in html:
+        return html_bytes
+
+    # Add the third top-level mode beside Notes and Dashboard.
+    mode_anchor = 'id="modeDash">'
+    if html.count(mode_anchor) != 1:
+        raise ValueError("Could not find the Dashboard top-level tab")
+    end = html.index("</button>", html.index(mode_anchor)) + len("</button>")
+    html = html[:end] + '<button type="button" data-mode="level" id="modeLevel">⌘ Level Editor</button>' + html[end:]
+
+    # Extend the existing mode switch without changing Notes/Dashboard behavior.
+    old_mode = '''      const isDash=mode==="dash";
+      app.classList.toggle("mode-dash", isDash);
+      app.classList.remove("mode-session");
+      $("#modeNotes").classList.toggle("on", !isDash);
+      $("#modeDash").classList.toggle("on", isDash);'''
+    new_mode = '''      const isDash=mode==="dash";
+      const isLevel=mode==="level";
+      app.classList.toggle("mode-dash", isDash);
+      app.classList.toggle("mode-level", isLevel);
+      app.classList.remove("mode-session");
+      $("#modeNotes").classList.toggle("on", !isDash && !isLevel);
+      $("#modeDash").classList.toggle("on", isDash);
+      $("#modeLevel").classList.toggle("on", isLevel);'''
+    if html.count(old_mode) != 1:
+        raise ValueError("Could not safely extend the app mode switch")
+    html = html.replace(old_mode, new_mode, 1)
+    mode_listener = '      $("#modeDash").addEventListener("click",()=>setMode("dash"));'
+    if html.count(mode_listener) != 1:
+        raise ValueError("Could not find Dashboard mode listener")
+    html = html.replace(mode_listener, mode_listener + '\n      $("#modeLevel").addEventListener("click",()=>setMode("level"));', 1)
+
+    # The existing Level Editor is built inside Control Centre. Move its page into
+    # a dedicated top-level panel after it has been initialized.
+    le_anchor = '  initLevelEditor();'
+    move_script = r'''  initLevelEditor();
+  /* RTXFJP_LEVEL_EDITOR_TOP_310 */
+  (function(){
+    const app=document.querySelector("#app"),tabs=document.querySelector(".mode-tabs");
+    const page=document.querySelector("#odcLevelEditor");
+    const oldNav=document.querySelector('[data-extra-route="level-editor"]');
+    if(!app||!tabs||!page)return;
+    const panel=document.createElement("section");
+    panel.className="panel levelp";
+    panel.id="levelEditorPanel";
+    panel.setAttribute("aria-label","Level Editor");
+    app.appendChild(panel);
+    page.classList.remove("odc-view");
+    page.hidden=false;
+    panel.appendChild(page);
+    if(oldNav)oldNav.remove();
+  })();'''
+    if html.count(le_anchor) != 1:
+        raise ValueError("Could not find Level Editor initialization")
+    html = html.replace(le_anchor, move_script, 1)
+
+    # Make long content scroll in every app mode, including the new editor mode.
+    style_end = html.rfind("</style>")
+    if style_end < 0:
+        raise ValueError("Could not find the application stylesheet")
+    css = r"""
+/* RT XFJP_LEVEL_EDITOR_TOP_310 — scrolling and standalone editor mode */
+.app.mode-level{grid-template-columns:230px minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+.app.mode-level .listp,.app.mode-level .edp,.app.mode-level .dashp{display:none!important}
+.app .levelp{display:none;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;flex-direction:column;padding:20px 22px 42px;box-sizing:border-box;--od-bg:#101116;--od-card:#191b22;--od-line:#2b2e39;--od-muted:#a1a6b5;--od-accent:#a855f7;color:#f5f6fb}
+.app.mode-level .levelp{display:flex!important}
+#levelEditorPanel #odcLevelEditor{display:block!important;min-height:100%;padding-bottom:32px}
+#levelEditorPanel .odc-page-head{margin-top:0}
+#levelEditorPanel #odleBody{min-width:0}
+#levelEditorPanel textarea{max-width:100%;resize:vertical}
+#levelEditorPanel .odc-card{overflow-wrap:anywhere}
+#app,.app{min-height:0}
+.app>.listp,.app>.edp,.app>.dashp,.app>.levelp{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.app>.dashp{overflow:hidden}
+#dashboard{min-height:0;overflow:hidden}
+#odControlCentre{min-height:0;height:100%;overflow:hidden}
+#odControlCentre .odc-layout{min-height:0;height:calc(100% - 78px)}
+#odControlCentre .odc-content{min-height:0;max-height:100%;overflow-y:auto;overflow-x:hidden;padding:0 6px 28px 0;overscroll-behavior:contain}
+#odControlCentre .odc-view{padding-bottom:28px}
+#odControlCentre .odc-table-wrap{max-width:100%;overflow:auto}
+@media(max-width:900px){.app.mode-level{grid-template-columns:1fr!important}.app.mode-level .side{grid-column:1/-1}.app.mode-level .levelp{min-height:0;padding:16px 12px 32px}}
+"""
+    html = html[:style_end] + css + "\n" + html[style_end:]
+
+    # The dashboard and GitHub credentials are persisted in this app's local profile.
+    html = html.replace("Paste API key for this session only", "Paste Orion dashboard API key")
+    if "RTXFJP_LEVEL_EDITOR_TOP_310" not in html:
+        raise ValueError("Standalone Level Editor tab did not survive patching")
+    return html.encode("utf-8")
+
+
 def main():
     original = ARCHIVE.read_bytes()
     metadata, files = unpack_archive(original)
@@ -667,7 +783,7 @@ def main():
 
     config = json.loads(by_path["neutralino.config.json"].decode("utf-8"))
     current_version = str(config.get("version", ""))
-    if current_version not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", VERSION}:
+    if current_version not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", VERSION}:
         raise ValueError(f"Expected app version 3.3.0 or {VERSION}, found {current_version!r}")
     config["version"] = VERSION
     patched_html = upgrade_html(patched_html)
@@ -677,6 +793,7 @@ def main():
     api_source = (ROOT / "_autogenerated.d.lua").read_text(encoding="utf-8")
     api_definitions = json.loads((ROOT / "definitions.json").read_text(encoding="utf-8"))
     patched_html = upgrade_level_editor(patched_html, api_source, api_definitions)
+    patched_html = upgrade_level_editor_shell(patched_html)
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -722,9 +839,9 @@ def main():
         raise ValueError("Embedded application version did not update")
     if b"RTXFJP_DASHBOARD_EXTRAS_380" not in checked["resources/index.html"]:
         raise ValueError("Dashboard extras did not survive archive rebuild")
-    if b"RTXFJP_LEVEL_EDITOR_390" not in checked["resources/index.html"]:
+    if b"RTXFJP_LEVEL_EDITOR_390" not in checked["resources/index.html"] or b"RTXFJP_LEVEL_EDITOR_TOP_310" not in checked["resources/index.html"]:
         raise ValueError("Level Editor did not survive archive rebuild")
-    if b"LuauClock.createTimer" not in checked["resources/index.html"]:
+    if b"LuauClock.createTimer" not in checked["resources/index.html"] or b"SpectatorCamera" not in checked["resources/index.html"]:
         raise ValueError("Level Editor templates did not survive archive rebuild")
     if b"RTXFJP_PRIVATE_UPDATER_360" not in checked["resources/index.html"]:
         raise ValueError("Private GitHub updater did not survive archive rebuild")
