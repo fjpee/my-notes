@@ -267,7 +267,13 @@ PERSONAL_JS = r"""
 def upgrade_html(html_bytes: bytes) -> bytes:
     html = html_bytes.decode("utf-8")
     if "RTXFJP_PERSONAL_UPGRADE_340" in html:
-        return html_bytes
+        empty_old = "const isEmpty = n => !n.title.trim() && !n.body.trim() && n.items.every(i => !i.text.trim()) && !(n.attachments && n.attachments.length);"
+        empty_new = "const isEmpty = n => !n.title.trim() && !n.body.trim() && n.items.every(i => !i.text.trim()) && !(n.attachments && n.attachments.length) && !(n.tags && n.tags.length);"
+        if html.count(empty_old) == 1:
+            html = html.replace(empty_old, empty_new, 1)
+        elif html.count(empty_new) != 1:
+            raise ValueError("Could not safely update empty-note detection for tagged notes")
+        return html.encode("utf-8")
     replacements = [
         ('      pinned:!!n.pinned, created:+n.created||Date.now(), updated:+n.updated||Date.now(),',
          '      pinned:!!n.pinned, tags:(Array.isArray(n.tags)?n.tags:[]).map(t=>String(t).trim().slice(0,28)).filter(Boolean).slice(0,12), created:+n.created||Date.now(), updated:+n.updated||Date.now(),'),
