@@ -46,7 +46,7 @@ Automatic Scraprun round-end course switching is not included because a reliable
 
 Use **Check for updates** in the installed app if the updater is configured for your private repository. A private repository requires an authorised, read-only GitHub credential; never use a service-role key or a token with write access for app updates. Do not paste credentials into source files, commits, issues or chat.
 
-The release workflow rebuilds `resources.neu` and updates `update.json`; it does **not** rebuild the Windows executable. Back up your data before replacing app resources. If the in-app updater cannot access the private release, use the repository's authenticated release/download process rather than making the repository public.
+The release workflow rebuilds `resources.neu` and updates `update.json` (including the separate app version and legacy compatibility bridge); it does **not** rebuild the Windows executable. Back up your data before replacing app resources. If the in-app updater cannot access the private release, use the repository's authenticated release/download process rather than making the repository public.
 
 ## Backups
 
@@ -59,7 +59,7 @@ Use **Export backup** before significant changes and store the exported file out
 - `tools/build_release.py` patches and rebuilds the archive, verifies archive entries and embedded version information, and validates inline JavaScript.
 - `.github/workflows/build-release.yml` runs on relevant builder/workflow changes or by manual dispatch. It checks Python syntax, runs the builder, verifies the release manifest and commits the rebuilt archive and manifest together.
 
-Keep the embedded app version and manifest version in sync. The updater includes a one-time compatibility path so installations labelled 3.10.0 can receive this 1.0.1 reset build. A follow-up fix ensures existing private-updater builds also show the download action for the reset. The workflow intentionally does not claim to build or replace the Windows executable.
+Keep the embedded app version and manifest version in sync. The update manifest keeps a legacy bridge version for existing 3.10.0 installations and a separate `appVersion` (1.0.1), so the newly updated app does not mistake the bridge for another release. A follow-up fix ensures existing private-updater builds also show the download action for the reset. The workflow intentionally does not claim to build or replace the Windows executable.
 
 ## Privacy and credentials
 
