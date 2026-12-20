@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the 3.5.0 Orion Control Centre and productivity upgrade."""
+"""Build the 3.6.0 private-repository updater upgrade."""
 import hashlib
 import json
 import re
@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
-VERSION = "3.5.0"
+VERSION = "3.6.0"
 
 OLD_RULE = (
     b".app.struct-stacked .side .nav,.app.struct-stacked .side .sec,"
@@ -363,6 +363,109 @@ def validate_inline_js(html_bytes: bytes):
             if result.returncode:
                 raise ValueError('JavaScript syntax check failed in inline script %d:\\n%s' % (index + 1, result.stderr))
 
+
+
+def upgrade_private_updater(html_bytes: bytes) -> bytes:
+    """Use GitHub's authenticated Contents API for private repositories."""
+    html = html_bytes.decode("utf-8")
+    if "RTXFJP_PRIVATE_UPDATER_360" in html:
+        return html_bytes
+    old = """    const raw = (repo, file) => "https://raw.githubusercontent.com/" + repo + "/main/" + file;
+    async function check(){
+      const repo = repoOf();
+      emit({ type:"checking" });
+      try {
+        const r = await fetch(raw(repo, "update.json") + "?t=" + Date.now(), { cache:"no-store" });
+        if (!r.ok) throw new Error("Couldn't find update.json in that repo (is it public?)");
+        const m = await r.json();
+        if (!m || !m.version) throw new Error("update.json looks wrong.");
+        lastVersion = String(m.version);
+        lastNotes = String(m.notes || m.changelog || "").trim();
+        if (cmp(lastVersion, cur()) > 0) {
+          emit({ type:"available", version:lastVersion, notes:lastNotes });
+        } else {
+          emit({ type:"none", version:lastVersion, notes:lastNotes });
+        }
+      } catch(e){ emit({ type:"error", message:String((e && e.message) || "Couldn't reach the update page. Check your internet.").slice(0,200) }); }
+    }
+    async function download(){
+      const repo = repoOf(); if (!repo) return;
+      try {
+        emit({ type:"progress", percent:20 });
+        const r = await fetch(raw(repo, "resources.neu") + "?t=" + Date.now(), { cache:"no-store" });
+        if (!r.ok) throw new Error("Couldn't download the update.");
+        const buf = await r.arrayBuffer();
+        if (buf.byteLength < 2000) throw new Error("The downloaded update looks incomplete.");
+        emit({ type:"progress", percent:70 });
+        try { await Neutralino.filesystem.copy(window.NL_PATH + "/resources.neu", window.NL_PATH + "/resources.neu.bak", { overwrite:true }); } catch(e){}
+        await Neutralino.filesystem.writeBinaryFile(window.NL_PATH + "/resources.neu", buf);
+        emit({ type:"downloaded", version:lastVersion, notes:lastNotes });
+      } catch(e){ emit({ type:"error", message:String((e && e.message) || "Update failed.").slice(0,200) }); }
+    }"""
+    new = """    /* RTXFJP_PRIVATE_UPDATER_360 — token is deliberately memory-only. */
+    let githubToken = "";
+    function requireGitHubToken(){
+      if (githubToken) return githubToken;
+      const entered = window.prompt("Private repository access: enter a fine-grained GitHub token with read-only Contents access to fjpee/my-notes. It is kept in memory only, not saved.");
+      if (!entered || !entered.trim()) throw new Error("A GitHub token is required to read this private repository.");
+      githubToken = entered.trim();
+      return githubToken;
+    }
+    async function githubFile(repo, file){
+      const token = requireGitHubToken();
+      const url = "https://api.github.com/repos/" + repo + "/contents/" + file + "?ref=main";
+      const r = await fetch(url, {cache:"no-store",headers:{
+        "Accept":"application/vnd.github+json",
+        "Authorization":"Bearer " + token,
+        "X-GitHub-Api-Version":"2022-11-28"
+      }});
+      if (r.status === 401 || r.status === 403){
+        githubToken = "";
+        throw new Error("GitHub rejected that token. Check its read-only Contents permission and repository selection.");
+      }
+      if (!r.ok) throw new Error("GitHub couldn't read " + file + " (HTTP " + r.status + "). Check the token's repository access.");
+      const data = await r.json();
+      if (data.encoding !== "base64" || !data.content) throw new Error("GitHub returned an unexpected file format for " + file + ".");
+      return data.content.replace(/\\s/g, "");
+    }
+    function decodeGitHubText(encoded){
+      const binary = atob(encoded);
+      const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+      return new TextDecoder("utf-8").decode(bytes);
+    }
+    async function check(){
+      const repo = repoOf();
+      emit({ type:"checking" });
+      try {
+        const encoded = await githubFile(repo, "update.json");
+        const m = JSON.parse(decodeGitHubText(encoded));
+        if (!m || !m.version) throw new Error("update.json looks wrong.");
+        lastVersion = String(m.version);
+        lastNotes = String(m.notes || m.changelog || "").trim();
+        if (cmp(lastVersion, cur()) > 0) emit({ type:"available", version:lastVersion, notes:lastNotes });
+        else emit({ type:"none", version:lastVersion, notes:lastNotes });
+      } catch(e){ emit({ type:"error", message:String((e && e.message) || "Couldn't reach GitHub. Check your internet and token.").slice(0,240) }); }
+    }
+    async function download(){
+      const repo = repoOf(); if (!repo) return;
+      try {
+        emit({ type:"progress", percent:20 });
+        const encoded = await githubFile(repo, "resources.neu");
+        const binary = atob(encoded);
+        if (binary.length < 2000) throw new Error("The downloaded update looks incomplete.");
+        const bytes = new Uint8Array(binary.length);
+        for (let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
+        emit({ type:"progress", percent:70 });
+        try { await Neutralino.filesystem.copy(window.NL_PATH + "/resources.neu", window.NL_PATH + "/resources.neu.bak", { overwrite:true }); } catch(e){}
+        await Neutralino.filesystem.writeBinaryFile(window.NL_PATH + "/resources.neu", bytes.buffer);
+        emit({ type:"downloaded", version:lastVersion, notes:lastNotes });
+      } catch(e){ emit({ type:"error", message:String((e && e.message) || "Update failed.").slice(0,240) }); }
+    }"""
+    if html.count(old) != 1:
+        raise ValueError("Could not find the expected updater block; refusing to patch")
+    html = html.replace(old, new, 1)
+    return html.encode("utf-8")
+
 def main():
     original = ARCHIVE.read_bytes()
     metadata, files = unpack_archive(original)
@@ -381,11 +484,12 @@ def main():
 
     config = json.loads(by_path["neutralino.config.json"].decode("utf-8"))
     current_version = str(config.get("version", ""))
-    if current_version not in {"3.3.0", "3.3.1", "3.4.0", VERSION}:
+    if current_version not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", VERSION}:
         raise ValueError(f"Expected app version 3.3.0 or {VERSION}, found {current_version!r}")
     config["version"] = VERSION
     patched_html = upgrade_html(patched_html)
     patched_html = upgrade_orion_dashboard(patched_html)
+    patched_html = upgrade_private_updater(patched_html)
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -402,7 +506,7 @@ def main():
         "• Orion Control Centre: redesigned fleet overview and station browser",
         "• Player lookup and consolidated role management",
         "• Station tools grouped into one navigation area",
-        "• Orion API key held in memory for the current session only"
+        "• Private GitHub updater: fine-grained read-only token held in memory for this session only"
     ]
     for release_note in release_notes:
         if release_note not in notes:
@@ -426,6 +530,8 @@ def main():
         raise ValueError("Top bar CSS fix did not survive archive rebuild")
     if json.loads(checked["neutralino.config.json"].decode("utf-8"))["version"] != VERSION:
         raise ValueError("Embedded application version did not update")
+    if b"RTXFJP_PRIVATE_UPDATER_360" not in checked["resources/index.html"]:
+        raise ValueError("Private GitHub updater did not survive archive rebuild")
     if b"RTXFJP_PERSONAL_UPGRADE_340" not in checked["resources/index.html"]:
         raise ValueError("Personal features did not survive archive rebuild")
     validate_inline_js(checked["resources/index.html"])
