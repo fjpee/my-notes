@@ -21,16 +21,6 @@ The standalone Orion Drift Level Editor workspace includes a searchable script l
 
 These are API-grounded starter controllers. They do not automatically create the physical objects or discover their references. Check each setup note, connect the correct components and test in Orion Drift. The companion app cannot upload or execute scripts in VR.
 
-## Version 1.0.3: Physical components, moving mechanisms and Game Modes
-
-- Every LE Scripts example now uses a `function BeginPlay()` entry point so setup and listener registration run when the Level Editor starts the script.
-- Expanded the searchable library from 65 to 80 scripts, including physical-component teleport pads, pressure plates, sliding doors, double doors, lifts, rotating gates, moving bridges, hazards and airlocks.
-- Added a separate **Game Modes** tab with complete example controllers, descriptions, setup notes, full code previews, copy and one-click loading into Workspace.
-- Teleporter examples distinguish the physical trigger and destination marker (`PhysicalComponent`) from the optional built-in `TeleporterComponent`.
-- Door and platform examples use `MovableComponent` targets and speeds; trigger examples use `PhysicalComponent` overlap events.
-
-**Setup note:** these are complete script examples, not prebuilt level objects. Add the relevant Physical or Movable components in the Orion Drift Level Editor, assign each named reference in the script, configure collision profiles and positions for your level, and test in-game. The companion app still cannot upload or run scripts inside VR.
-
 ## What's included
 
 - **Notes and organisation:** create and edit notes, organise them with folders, pin important notes, use checklists and keep attachments with notes.
@@ -45,7 +35,7 @@ These are API-grounded starter controllers. They do not automatically create the
 
 This release adds lifecycle-ready physical mechanism examples and full game-mode starters.
 
-This release expands the standalone Level Editor with lifecycle-ready scripts, physical trigger examples, moving mechanisms and complete game-mode examples. Future updates will increment the patch number (1.0.3, 1.0.4, and so on) unless a larger version change is deliberately needed.
+This release expands the standalone Level Editor with lifecycle-ready scripts, physical trigger examples, moving mechanisms and complete game-mode examples. Future updates will increment the patch number (1.0.5, 1.0.6, and so on) unless a larger version change is deliberately needed.
 
 ### Orion Drift dashboard
 - Fleet overview, station browser, player lookup and role management.
