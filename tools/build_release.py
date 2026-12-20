@@ -783,20 +783,283 @@ def upgrade_level_editor_shell(html_bytes: bytes) -> bytes:
 
 
 def upgrade_level_editor_library(html_bytes: bytes) -> bytes:
-    """Add a larger library to the already-installed Level Editor page."""
+    """Append a large set of API-backed Orion Drift Luau examples."""
     html = html_bytes.decode("utf-8")
     marker = "RTXFJP_LEVEL_EDITOR_LIBRARY_310"
     if marker in html:
         return html_bytes
-    library_js = "/* RT XFJP_LEVEL_EDITOR_LIBRARY_310 */\ntemplates.push([\"Timer: repeating task\",\"-- createTimer runs the callback at the requested interval.\\nlocal timerId = LuauClock.createTimer(5.0, function()\\n    print(\\\"Five-second tick\\\")\\nend)\\n\\n-- Keep timerId if your script later needs to manage this timer.\"],\n[\"Network: environment check\",\"print(\\\"Standalone:\\\", LuauNetwork.isStandalone())\\nprint(\\\"Server:\\\", LuauNetwork.isServer())\\nprint(\\\"Client:\\\", LuauNetwork.isClient())\\nprint(\\\"Networked world:\\\", LuauNetwork.isNetworkedWorld())\\nprint(\\\"World authority:\\\", LuauNetwork.hasWorldAuthority())\"],\n[\"Server-authority guard\",\"local function runServerOnly()\\n    if not LuauNetwork.hasWorldAuthority() then return end\\n    -- Put world-changing / shared-state logic here.\\n    print(\\\"Authoritative server logic\\\")\\nend\\n\\nrunServerOnly()\"],\n[\"Vector: direction constants\",\"local forward = Vector.forwardVector\\nlocal right = Vector.rightVector\\nlocal up = Vector.upVector\\nprint(\\\"Forward:\\\", forward)\\nprint(\\\"Right:\\\", right)\\nprint(\\\"Up:\\\", up)\"],\n[\"Vector: math helpers\",\"local a = Vector.new(10, 0, 0)\\nlocal b = Vector.new(0, 10, 0)\\nprint(\\\"Distance:\\\", Vector.distance(a, b))\\nprint(\\\"Dot:\\\", Vector.dot(a, b))\\nprint(\\\"Cross:\\\", Vector.cross(a, b))\\nprint(\\\"Midpoint:\\\", Vector.lerp(a, b, 0.5))\"],\n[\"Transform: create one\",\"local position = Vector.new(100, 0, 50)\\nlocal transform = Transform.new(position)\\nprint(\\\"Created transform:\\\", transform)\\n-- Assign it to a compatible component/property in your level.\"],\n[\"PushButton: local press listener\",\"-- Replace with a PushButton actor reference from your level.\\nlocal button: PushButton = yourButtonReference\\nbutton.onPushButtonTriggeredLocally:Listen(function(triggeredButton, pawn)\\n    print(\\\"Button pressed locally\\\")\\n    -- pawn is the VRPawn that triggered the button.\\nend)\"],\n[\"Basic button: press event\",\"-- Replace with a BasicButtonComponent reference from your level.\\nlocal button: BasicButtonComponent = yourButtonComponent\\nbutton.onButtonPressEvent:Listen(function()\\n    print(\\\"Button press event\\\")\\nend)\"],\n[\"Ball spawner: grounded event\",\"-- Replace with your BallSpawnerComponent reference.\\nlocal spawner: BallSpawnerComponent = yourBallSpawner\\nspawner.onBallGrounded:Listen(function()\\n    print(\\\"The spawned ball touched the ground\\\")\\nend)\"],\n[\"Ball spawner: spawned event\",\"-- Replace with your BallSpawnerComponent reference.\\nlocal spawner: BallSpawnerComponent = yourBallSpawner\\nspawner.discWasSpawnedWithDiscArg:Listen(function(disc)\\n    print(\\\"Ball spawned:\\\", disc)\\nend)\"],\n[\"Spectator camera: basic setup\",\"-- Replace with a SpectatorCamera reference from your level.\\nlocal camera: SpectatorCamera = yourCamera\\ncamera.fieldOfView = 90\\ncamera.positionSmoothing = 0.15\\ncamera.rotationSmoothing = 0.15\\ncamera.showNameTags = true\"],\n[\"Spectator camera: look at target\",\"-- Replace with your camera and target position references.\\nlocal camera: SpectatorCamera = yourCamera\\nlocal targetPosition = Vector.new(0, 0, 150)\\ncamera:lookAtBasic(targetPosition)\"],\n[\"Course: time limit settings\",\"-- Set these on a Course actor reference in your level.\\nlocal course: Course = yourCourse\\ncourse.timeLimit = 180\\ncourse.warningTimeLimit = 30\\nprint(\\\"Course time limits configured\\\")\"],\n[\"Scraprun: read teams\",\"-- Replace with your ScraprunStatsTracker reference.\\nlocal tracker: ScraprunStatsTracker = yourStatsTracker\\nlocal runners = tracker:getRunnerTeam()\\nlocal scrappers = tracker:getScrapperTeam()\\nprint(\\\"Runner slots:\\\", #runners)\\nprint(\\\"Scrapper slots:\\\", #scrappers)\"],\n[\"Scraprun: reset stats tracking\",\"-- Use the tracker reference configured in your level.\\nlocal tracker: ScraprunStatsTracker = yourStatsTracker\\nif LuauNetwork.hasWorldAuthority() then\\n    tracker:resetStatsTracking()\\n    tracker:startTrackingMatchStats()\\nend\"],\n[\"Teleporter: activate/deactivate\",\"-- Replace with your TeleporterComponent reference.\\nlocal teleporter: TeleporterComponent = yourTeleporter\\nteleporter:activateTeleporter()\\n-- Call teleporter:deActivateTeleporter() when you want to switch it off.\"],\n[\"Gravity: inspect local field\",\"-- Replace with your A2GravityComponent reference.\\nlocal gravity: A2GravityComponent = yourGravityComponent\\nprint(\\\"Gravity strength:\\\", gravity.strength)\\nprint(\\\"Gravity vector:\\\", gravity.gravity)\\nif gravity.strength ~= 0 then\\n    print(\\\"Local up:\\\", gravity.upDirection)\\nend\"],\n[\"Clock: world time\",\"print(\\\"Current world time:\\\", LuauClock.getTime())\\nlocal timerId = LuauClock.createTimer(10.0, function()\\n    print(\\\"Timer tick at\\\", LuauClock.getTime())\\nend)\"]);"
+    extra_templates = [
+      [
+        "Game timer: start with countdown",
+        "-- Replace with the GameTimeComponent from your level.\nlocal gameTime: GameTimeComponent = yourGameTimeComponent\ngameTime:startTimerWithCountdown(5000) -- milliseconds"
+      ],
+      [
+        "Game timer: start immediately",
+        "local gameTime: GameTimeComponent = yourGameTimeComponent\ngameTime:startTimer()"
+      ],
+      [
+        "Game timer: pause and resume controls",
+        "local gameTime: GameTimeComponent = yourGameTimeComponent\n-- Call pauseTimer() to pause; call startTimer() to resume.\ngameTime:pauseTimer()"
+      ],
+      [
+        "Game timer: reset",
+        "local gameTime: GameTimeComponent = yourGameTimeComponent\ngameTime:resetTimer()"
+      ],
+      [
+        "Game timer: set round length",
+        "local gameTime: GameTimeComponent = yourGameTimeComponent\ngameTime:setRoundTime(180000) -- 3 minutes, in milliseconds"
+      ],
+      [
+        "Game timer: countdown finished event",
+        "local gameTime: GameTimeComponent = yourGameTimeComponent\ngameTime.onCountdownEnd:Listen(function()\n    print(\"Countdown finished\")\nend)"
+      ],
+      [
+        "Game timer: timer stopped event",
+        "local gameTime: GameTimeComponent = yourGameTimeComponent\ngameTime.onTimerStopped:Listen(function()\n    print(\"Game timer stopped\")\nend)"
+      ],
+      [
+        "Basic button: enable and disable",
+        "local button: BasicButtonComponent = yourButtonComponent\nbutton:luaDisableButton()\n-- Later, enable it again:\n-- button:luaEnableButton()"
+      ],
+      [
+        "Basic button: gamemode-player press",
+        "local button: BasicButtonComponent = yourButtonComponent\nbutton.onButtonPressByGamemodePlayerEvent:Listen(function()\n    print(\"A participating game-mode player pressed the button\")\nend)"
+      ],
+      [
+        "Push button: trigger locally",
+        "local button: PushButton = yourPushButton\n-- This is a local test trigger, not a network-wide broadcast.\nbutton:triggerLocally()"
+      ],
+      [
+        "Ball spawner: spawn at location",
+        "local spawner: BallSpawnerComponent = yourBallSpawner\nlocal spawnPosition = Vector.new(0, 0, 100)\nlocal spawnedDisc = spawner:spawnBall(false, spawnPosition)\nprint(\"Spawn request finished\", spawnedDisc)"
+      ],
+      [
+        "Ball spawner: reset smoothly",
+        "local spawner: BallSpawnerComponent = yourBallSpawner\nspawner:smoothResetBallOverTime(1.5)"
+      ],
+      [
+        "Ball spawner: freeze after reset",
+        "local spawner: BallSpawnerComponent = yourBallSpawner\nspawner:setIfShouldFreezeBallUponReset(true)\nspawner:resetBall()"
+      ],
+      [
+        "Ball spawner: listen for player hit",
+        "local spawner: BallSpawnerComponent = yourBallSpawner\nspawner.playerHitLuau:Listen(function(disc, physicsData)\n    print(\"A player hit the spawned disc\", disc)\nend)"
+      ],
+      [
+        "Ball spawner: stop grounded listener",
+        "local spawner: BallSpawnerComponent = yourBallSpawner\nspawner:stopListeningForBallGrounded()"
+      ],
+      [
+        "Scraprun: log team sizes",
+        "local tracker: ScraprunStatsTracker = yourStatsTracker\nlocal runners = tracker:getRunnerTeam()\nlocal scrappers = tracker:getScrapperTeam()\nprint(\"Runners:\", #runners, \"Scrappers:\", #scrappers)"
+      ],
+      [
+        "Scraprun: begin a fresh stats record",
+        "local tracker: ScraprunStatsTracker = yourStatsTracker\nif LuauNetwork.hasWorldAuthority() then\n    tracker:resetStatsTracking()\n    tracker:startTrackingMatchStats()\nend"
+      ],
+      [
+        "Scraprun: record checkpoint opened",
+        "local tracker: ScraprunStatsTracker = yourStatsTracker\nlocal checkpointIndex = 1 -- Change to the checkpoint's index\nlocal playerIndex = 0 -- Change to the player's actual index\nif LuauNetwork.hasWorldAuthority() then\n    tracker:playerOpenedCheckpoint(checkpointIndex, playerIndex)\nend"
+      ],
+      [
+        "Scraprun: finalise match stats",
+        "local tracker: ScraprunStatsTracker = yourStatsTracker\nlocal winningTeam = 0 -- Set this to the correct team index for your mode\nlocal trapsRemaining = 0\nif LuauNetwork.hasWorldAuthority() then\n    local finalStats = tracker:finalizeStats(winningTeam, trapsRemaining)\n    print(\"Scraprun stats finalised\", finalStats)\nend"
+      ],
+      [
+        "Scraprun: trap lifecycle events",
+        "local trap: ScraprunTrapDescriptor = yourTrap\ntrap.trapSetActive:Listen(function() print(\"Trap activated\") end)\ntrap.trapBreak:Listen(function() print(\"Trap started breaking\") end)\ntrap.trapReset:Listen(function() print(\"Trap reset\") end)\ntrap.onTrapFullyBroken:Listen(function() print(\"Trap fully broken\") end)"
+      ],
+      [
+        "Scraprun: read trap configuration",
+        "local trap: ScraprunTrapDescriptor = yourTrap\nlocal enabled = trap:getBoolConfigVariable(\"Enabled\")\nlocal delay = trap:getNumberConfigVariable(\"Delay\")\nlocal label = trap:getStringConfigVariable(\"Label\")\nprint(\"Trap config:\", enabled, delay, label)"
+      ],
+      [
+        "Scraprun: open checkpoint from trap",
+        "local trap: ScraprunTrapDescriptor = yourTrap\nlocal playerIndex = 0 -- Replace with the intended player's index\nif LuauNetwork.hasWorldAuthority() and trap:hasCheckpoint() then\n    trap:requestOpenCheckpoint(playerIndex)\nend"
+      ],
+      [
+        "Scraprun: announce trap round state",
+        "local trap: ScraprunTrapDescriptor = yourTrap\ntrap.onGamemodeRunningChanged:Listen(function(isRunning)\n    print(\"Scraprun running:\", isRunning)\nend)"
+      ],
+      [
+        "Scraprun: update scoreboard course name",
+        "local scoreboard: BP_Scraprun_Scoreboard_Global = yourScoreboard\nscoreboard:setCourseName(\"My Course\")"
+      ],
+      [
+        "Scraprun: update scoreboard with final stats",
+        "local tracker: ScraprunStatsTracker = yourStatsTracker\nlocal scoreboard: BP_Scraprun_Scoreboard_Global = yourScoreboard\nif LuauNetwork.hasWorldAuthority() then\n    local stats = tracker:finalizeStats(0, 0) -- Set winning team and traps remaining\n    scoreboard:updateWinningTeam(stats)\nend"
+      ],
+      [
+        "Player: show HUD message",
+        "local pawn: VRPawn = yourPlayerPawn\npawn:showHUDMessageLuau(\"Welcome to the course!\", 4.0)"
+      ],
+      [
+        "Player: set movement speed",
+        "local pawn: VRPawn = yourPlayerPawn\nif LuauNetwork.hasWorldAuthority() then\n    pawn:setMaxSpeed(1200)\nend"
+      ],
+      [
+        "Player: teleport pawn",
+        "local pawn: VRPawn = yourPlayerPawn\nif LuauNetwork.hasWorldAuthority() then\n    pawn:teleportPawnWithLoadingLuau(\n        Vector.new(500, 0, 120),\n        Quat.identity,\n        Vector.zeroVector,\n        0.95,\n        false,\n        true\n    )\nend"
+      ],
+      [
+        "Player: read hand positions",
+        "local pawn: VRPawn = yourPlayerPawn\nlocal leftHand = pawn:getUpdatedHandLocation(0)\nlocal rightHand = pawn:getUpdatedHandLocation(1)\nprint(\"Left hand:\", leftHand)\nprint(\"Right hand:\", rightHand)"
+      ],
+      [
+        "Player: read head position and rotation",
+        "local pawn: VRPawn = yourPlayerPawn\nprint(\"Head position:\", pawn:getUpdatedHeadLocation())\nprint(\"Head rotation:\", pawn:getUpdatedHeadRotation())"
+      ],
+      [
+        "Player: inspect velocity",
+        "local pawn: VRPawn = yourPlayerPawn\nlocal velocity = pawn:getVRPawnVelocity()\nprint(\"Player velocity:\", velocity, \"speed:\", velocity:length())"
+      ],
+      [
+        "Player: check team index",
+        "local pawn: VRPawn = yourPlayerPawn\nlocal team = pawn:getTeamComponent()\nif team then\n    print(\"Team index:\", team:getPawnTeamIndex())\nelse\n    print(\"This pawn has no team component\")\nend"
+      ],
+      [
+        "Player: set team index",
+        "local pawn: VRPawn = yourPlayerPawn\nif LuauNetwork.hasWorldAuthority() then\n    local team = pawn:getTeamComponent()\n    if team then team:setPawnTeamIndex(1) end -- Change to your team's index\nend"
+      ],
+      [
+        "Player: restrict held items",
+        "local pawn: VRPawn = yourPlayerPawn\nif LuauNetwork.hasWorldAuthority() then\n    pawn:setItemsRestrictedLuau(true)\n    pawn:setHeartCoreLockedLuau(true)\nend\n-- Set both values to false when restrictions should end."
+      ],
+      [
+        "Player: restore item access",
+        "local pawn: VRPawn = yourPlayerPawn\nif LuauNetwork.hasWorldAuthority() then\n    pawn:setItemsRestrictedLuau(false)\n    pawn:setHeartCoreLockedLuau(false)\nend"
+      ],
+      [
+        "Player: send a client message",
+        "local pawn: VRPawn = yourPlayerPawn\nif LuauNetwork.hasWorldAuthority() then\n    pawn:sendClientMessageLuau(\"The next stage is ready\")\nend\n-- Handle it on the client with onClientReceivedMessageLuau."
+      ],
+      [
+        "Player: listen for client message",
+        "local pawn: VRPawn = yourPlayerPawn\npawn.onClientReceivedMessageLuau:Listen(function(sender, content)\n    print(\"Client message:\", content)\nend)"
+      ],
+      [
+        "Player: play audio ping",
+        "local pawn: VRPawn = yourPlayerPawn\nif LuauNetwork.hasWorldAuthority() then\n    pawn:sendAudioPingLuau(0) -- Replace with a valid sound index\nend"
+      ],
+      [
+        "Player: complete a quest locally",
+        "local pawn: VRPawn = yourPlayerPawn\npawn:setQuestCompletedFromLocalClient(\"YOUR_QUEST_ID\")"
+      ],
+      [
+        "Player: check owned item",
+        "local pawn: VRPawn = yourPlayerPawn\nlocal itemId = \"YOUR_ITEM_ID\"\nprint(\"Owned:\", pawn:getIsItemOwnedLuau(itemId))\nprint(\"Quantity:\", pawn:getItemQuantityOwnedLuau(itemId))"
+      ],
+      [
+        "Teleporter: activate and deactivate",
+        "local teleporter: TeleporterComponent = yourTeleporter\nteleporter:activateTeleporter()\n-- Later: teleporter:deActivateTeleporter()"
+      ],
+      [
+        "Teleporter: set relative destination",
+        "local teleporter: TeleporterComponent = yourTeleporter\nteleporter:setTeleportLocationRelativeToModuleSlot(Vector.new(200, 0, 50))"
+      ],
+      [
+        "Course: configure time limits",
+        "local course: Course = yourCourse\ncourse.timeLimit = 180\ncourse.warningTimeLimit = 30"
+      ],
+      [
+        "Spectator camera: smooth cinematic setup",
+        "local camera: SpectatorCamera = yourCamera\ncamera.fieldOfView = 85\ncamera.positionSmoothing = 0.25\ncamera.rotationSmoothing = 0.25\ncamera.showNameTags = false\ncamera.alwaysTick = true"
+      ],
+      [
+        "Spectator camera: look at a target",
+        "local camera: SpectatorCamera = yourCamera\nlocal target = Vector.new(0, 0, 150)\ncamera:lookAtBasic(target)"
+      ],
+      [
+        "Spectator camera: follow another camera",
+        "local camera: SpectatorCamera = yourCamera\nlocal cameraToFollow: SpectatorCamera = yourOtherCamera\ncamera:followCamera(cameraToFollow)\n-- Stop following: camera:followCamera(nil)"
+      ],
+      [
+        "Spectator camera: raycast",
+        "local camera: SpectatorCamera = yourCamera\nlocal startPosition = Vector.new(0, 0, 100)\nlocal endPosition = Vector.new(1000, 0, 100)\nlocal hit = camera:castRay(startPosition, endPosition)\nprint(\"Raycast result:\", hit)"
+      ],
+      [
+        "Spectator camera: show player quests",
+        "local camera: SpectatorCamera = yourCamera\nlocal playerIndex = 0 -- Use the player's actual ID\nlocal shown = camera:showQuestsForPlayerById(playerIndex, true)\nprint(\"Quest overlay enabled:\", shown)"
+      ],
+      [
+        "Gravity: handle zero-g safely",
+        "local gravity: A2GravityComponent = yourGravityComponent\nif gravity:isZeroG() then\n    print(\"Zero-g zone\")\nelse\n    print(\"Gravity strength:\", gravity.strength)\n    print(\"Local up direction:\", gravity.upDirection)\nend"
+      ],
+      [
+        "Gravity: align a direction to local up",
+        "local gravity: A2GravityComponent = yourGravityComponent\nif gravity.strength ~= 0 then\n    local worldUp = gravity.upDirection\n    print(\"Use this as the local up axis:\", worldUp)\nend"
+      ],
+      [
+        "Event component: listen and emit integer",
+        "local event: EventComponent = yourEventComponent\nevent.eventCompleteWithInt:Listen(function(value)\n    print(\"Received event integer:\", value)\nend)\n-- Trigger an integer event when appropriate:\n-- event:triggerEventWithInt(123)"
+      ],
+      [
+        "Event component: multicast data event",
+        "local event: EventComponent = yourEventComponent\nevent.on_MulticastEventData:Listen(function(data)\n    print(\"Multicast data received:\", data)\nend)\n-- Trigger only with a valid Ref payload:\n-- event:triggerMulticastEventWithData(yourRefPayload)"
+      ],
+      [
+        "Game state manager: listen to Scraprun events",
+        "local manager: GameStateManagerComponent = yourGameStateManager\nmanager.scraprunEvent:Listen(function(eventType)\n    print(\"Scraprun event type:\", eventType)\nend)"
+      ],
+      [
+        "Game state manager: matchmaking lock check",
+        "local manager: GameStateManagerComponent = yourGameStateManager\nif manager:isSbmmStartLocked() then\n    print(\"Match start is locked by matchmaking\")\nelse\n    print(\"Match start is not matchmaking-locked\")\nend"
+      ],
+      [
+        "Game state manager: skip state timer",
+        "local manager: GameStateManagerComponent = yourGameStateManager\nif LuauNetwork.hasWorldAuthority() then\n    manager:skipGameStateTimer()\nend"
+      ],
+      [
+        "Data table: update a cell safely",
+        "local tableComponent: DataTableComponent = yourDataTable\ntableComponent:beginDataTransaction()\ntableComponent:setCellText(\"Ready\", 0, 0)\ntableComponent:endDataTransaction()"
+      ],
+      [
+        "Data table: update several cells",
+        "local tableComponent: DataTableComponent = yourDataTable\ntableComponent:beginDataTransaction()\ntableComponent:setCellText(\"PLAYER\", 0, 0)\ntableComponent:setCellText(\"STATUS\", 0, 1)\ntableComponent:setCellText(\"Runner\", 1, 0)\ntableComponent:setCellText(\"Ready\", 1, 1)\ntableComponent:endDataTransaction()"
+      ],
+      [
+        "Quest API: send a numeric event",
+        "local playerId = 0 -- Replace with the player's actual ID\nQuests.eventNumber(playerId, \"YOUR_EVENT_ID\", 1)"
+      ],
+      [
+        "Quest API: send an event",
+        "local playerId = 0 -- Replace with the player's actual ID\nQuests.event(playerId, \"YOUR_EVENT_ID\")"
+      ],
+      [
+        "Quest API: complete a quest",
+        "local playerId = 0 -- Replace with the player's actual ID\nQuests.complete(playerId, \"YOUR_QUEST_ID\")"
+      ],
+      [
+        "Vector: safe normalization",
+        "local direction = Vector.new(100, 25, 0)\nlocal unitDirection = direction:getSafeNormal()\nprint(\"Unit direction:\", unitDirection, \"Length:\", unitDirection:length())"
+      ],
+      [
+        "Vector: rotate around world up",
+        "local direction = Vector.forwardVector\nlocal rotated = direction:rotateAngleAxis(90, Vector.upVector)\nprint(\"Rotated direction:\", rotated)"
+      ],
+      [
+        "Quaternion: face a direction",
+        "local direction = Vector.new(1, 1, 0):getSafeNormal()\nlocal facingRotation = Quat.fromDirection(direction)\nprint(\"Facing rotation:\", facingRotation)"
+      ],
+      [
+        "Vector: interpolate a moving target",
+        "local startPosition = Vector.new(0, 0, 0)\nlocal endPosition = Vector.new(500, 200, 100)\nlocal halfway = Vector.lerp(startPosition, endPosition, 0.5)\nprint(\"Halfway point:\", halfway)"
+      ],
+      [
+        "Network: server-only event handler",
+        "local function handleSharedWorldChange()\n    if not LuauNetwork.hasWorldAuthority() then return end\n    -- Put replicated/shared world changes here.\n    print(\"Handled by world authority\")\nend\nhandleSharedWorldChange()"
+      ]
+    ]
+    library_js = "/* RTXFJP_LEVEL_EDITOR_LIBRARY_310 */\ntemplates.push(" + json.dumps(extra_templates, ensure_ascii=False) + ");"
     start = html.find("const templates=[")
     show = html.find("function show(){", start)
     if start < 0 or show < 0:
         raise ValueError("Could not find Level Editor template list for script library expansion")
     line_start = html.rfind("\n", 0, show) + 1
-    html = html[:line_start] + "    " + library_js.replace("\n", "\n    ") + "\n" + html[line_start:]
+    html = html[:line_start] + "    " + library_js + "\n" + html[line_start:]
     html = html.replace("target:length()", "Vector.distance(direction, target)")
     return html.encode("utf-8")
+
 
 
 def main():
@@ -832,7 +1095,7 @@ def main():
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    if str(manifest.get("version", "")) not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", VERSION}:
+    if str(manifest.get("version", "")) not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", VERSION}:
         raise ValueError(f"Expected update.json version 3.3.0 or {VERSION}, found {manifest.get('version')!r}")
     notes = str(manifest.get("notes", manifest.get("changelog", ""))).strip()
     notes = "\n".join(line for line in notes.splitlines() if "Custom Control Centre name:" not in line and "Quick Tools:" not in line)
