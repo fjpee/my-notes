@@ -226,6 +226,37 @@ PERSONAL_JS = r"""
     if(b.dataset.act==="duplicate")duplicateCurrentNote();
     else if(b.dataset.act==="exportmd")exportCurrentMarkdown();
   });
+  const originalRenderEditor = renderEditor;
+  renderEditor = function(){
+    originalRenderEditor();
+    const n=curNote(),title=$("#edTitle"),body=$("#edBody"),top=$("#editor .ed-top");
+    if(!n||!title||!body)return;
+    let tags=$("#edTags");
+    if(!tags){tags=document.createElement("input");tags.id="edTags";tags.className="ed-tags";tags.maxLength=360;tags.placeholder="Tags · comma separated (e.g. personal, ideas, urgent)";title.insertAdjacentElement("afterend",tags);}
+    tags.value=(n.tags||[]).join(", ");
+    let meta=$("#noteMeta");
+    if(!meta){meta=document.createElement("div");meta.id="noteMeta";meta.className="note-meta";body.insertAdjacentElement("beforebegin",meta);}
+    let status=$("#saveState");
+    if(!status&&top){status=document.createElement("span");status.id="saveState";status.className="muted";const date=$("#edDate");if(date)date.insertAdjacentElement("afterend",status);else top.appendChild(status);}
+    if(top&&!top.querySelector(".ed-tools")){
+      const tools=document.createElement("div");tools.className="ed-tools";
+      tools.innerHTML="<button class=\"btn\" data-act=\"duplicate\" title=\"Duplicate this note\">⧉ Copy</button><button class=\"btn\" data-act=\"exportmd\" title=\"Export as Markdown\">↧ .md</button>";
+      const del=top.querySelector("[data-act=del]");top.insertBefore(tools,del||null);
+    }
+    updateWordCount();setSaveStatus("Auto-save on");
+  };
+  const originalRenderList = renderList;
+  renderList = function(){
+    originalRenderList();
+    $("#list .note").forEach(card=>{
+      const n=noteById(card.dataset.id);
+      if(n&&n.tags&&n.tags.length){
+        let row=card.querySelector(".note-tag-row");
+        if(!row){row=document.createElement("div");row.className="note-tag-row";card.appendChild(row);}
+        row.innerHTML=n.tags.map(t=>"<span class=\"note-tag\">#"+esc(t)+"</span>").join("");
+      }
+    });
+  };
   setSaveStatus("Ready");if(curNote())updateWordCount();
   /* End RTXFJP personal productivity layer */
 """
