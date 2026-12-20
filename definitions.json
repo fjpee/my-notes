@@ -1,0 +1,694 @@
+{
+	"@base/globaltype/Vector.x":
+	{
+		"documentation": "The X Component of the Vector, Positive is Forward"
+	},
+	"@base/globaltype/Vector.y":
+	{
+		"documentation": "The Y Component of the Vector, Positive is Right"
+	},
+	"@base/globaltype/Vector.z":
+	{
+		"documentation": "The Z Component of the Vector, Positive is Up"
+	},
+	"@base/globaltype/Vector_Class.zeroVector":
+	{
+		"documentation": "Zero vector (0,0,0)"
+	},
+	"@base/globaltype/Vector_Class.oneVector":
+	{
+		"documentation": "One vector (1,1,1)"
+	},
+	"@base/globaltype/Vector_Class.upVector":
+	{
+		"documentation": "Up vector (0,0,1)"
+	},
+	"@base/globaltype/Vector_Class.downVector":
+	{
+		"documentation": "down vector (0,0,-1)"
+	},
+	"@base/globaltype/Vector_Class.leftVector":
+	{
+		"documentation": "Left vector (0,-1,0)"
+	},
+	"@base/globaltype/Vector_Class.rightVector":
+	{
+		"documentation": "Right vector (0,1,0)"
+	},
+	"@base/globaltype/Vector_Class.forwardVector":
+	{
+		"documentation": "Forward vector (1,0,0)"
+	},
+	"@base/globaltype/Vector_Class.backwardVector":
+	{
+		"documentation": "Backward vector (-1,0,0)"
+	},
+	"@base/globaltype/Vector2.x":
+	{
+		"documentation": "The X Component of the Vector, Positive is Forward"
+	},
+	"@base/globaltype/Vector2.y":
+	{
+		"documentation": "The Y Component of the Vector, Positive is Right"
+	},
+	"@base/globaltype/Vector2_Class.zeroVector":
+	{
+		"documentation": "Zero vector (0,0)"
+	},
+	"@base/globaltype/Vector2_Class.oneVector":
+	{
+		"documentation": "One vector (1,1)"
+	},
+	"@base/globaltype/Vector2_Class.unitDiagonal":
+	{
+		"documentation": "Normalized one vector (sqrt(2),sqrt(2))"
+	},
+	"@base/globaltype/Vector2_Class.unitY":
+	{
+		"documentation": "Unit Y vector (0,1)"
+	},
+	"@base/globaltype/Vector2_Class.unitX":
+	{
+		"documentation": "Unit X vector (0,1)"
+	},
+	"@base/globaltype/Quat.x":
+	{
+		"documentation": "The X Component of the Quaternion"
+	},
+	"@base/globaltype/Quat.y":
+	{
+		"documentation": "The Y Component of the Quaternion"
+	},
+	"@base/globaltype/Quat.z":
+	{
+		"documentation": "The Z Component of the Quaternion"
+	},
+	"@base/globaltype/Quat.w":
+	{
+		"documentation": "The W Component of the Quaternion"
+	},
+	"@base/globaltype/Quat_Class.identity":
+	{
+		"documentation": "The identity quaternion, one with no rotation (0,0,0,1)"
+	},
+	"@base/globaltype/Rotator.pitch":
+	{
+		"documentation": "The X Component of the Rotator, Positive is Forward"
+	},
+	"@base/globaltype/Rotator.yaw":
+	{
+		"documentation": "The Y Component of the Rotator, Positive is Right"
+	},
+	"@base/globaltype/Rotator.Roll":
+	{
+		"documentation": "The Z Component of the Rotator, Positive is Up"
+	},
+	"@base/globaltype/Rotator_Class.zeroRotator":
+	{
+		"documentation": "Zero vector (0,0,0)"
+	},
+	"@base/globaltype/Transform.position":
+	{
+		"documentation": "The position of the transform"
+	},
+	"@base/globaltype/Transform.rotation":
+	{
+		"documentation": "The rotation of the transform"
+	},
+	"@base/globaltype/Transform.scale":
+	{
+		"documentation": "The scale of the transform"
+	},
+	"@base/globaltype/Transform_Class.identity":
+	{
+		"documentation": "Identity transform"
+	},
+	"@base/globaltype/DateTime.ticks":
+	{
+		"documentation": "The number of ticks (100 ns) since January 1 0001"
+	},
+	"@base/globaltype/Color.R":
+	{
+		"documentation": "The X Component of the Color"
+	},
+	"@base/globaltype/Color.G":
+	{
+		"documentation": "The Y Component of the Color"
+	},
+	"@base/globaltype/Color.B":
+	{
+		"documentation": "The Z Component of the Color"
+	},
+	"@base/globaltype/Color.W":
+	{
+		"documentation": "The W Component of the Color"
+	},
+	"@base/globaltype/Color_Class.White":
+	{
+		"documentation": "Gets the White Color"
+	},
+	"@base/globaltype/Color_Class.Black":
+	{
+		"documentation": "Gets the Black Color"
+	},
+	"@base/globaltype/Color_Class.Transparent":
+	{
+		"documentation": "Gets the Transparent Color"
+	},
+	"@base/globaltype/Color_Class.Red":
+	{
+		"documentation": "Gets the Red Color"
+	},
+	"@base/globaltype/Color_Class.Green":
+	{
+		"documentation": "Gets the Green Color"
+	},
+	"@base/globaltype/Color_Class.Blue":
+	{
+		"documentation": "Gets the Blue Color"
+	},
+	"@base/globaltype/Color_Class.Yellow":
+	{
+		"documentation": "Gets the Yellow Color"
+	},
+	"@base/globaltype/Color_Class.Cyan":
+	{
+		"documentation": "Gets the Cyan Color"
+	},
+	"@base/globaltype/Color_Class.Magenta":
+	{
+		"documentation": "Gets the Magenta Color"
+	},
+	"@base/globaltype/Color_Class.Orange":
+	{
+		"documentation": "Gets the Orange Color"
+	},
+	"@base/globaltype/Color_Class.Purple":
+	{
+		"documentation": "Gets the Purple Color"
+	},
+	"@base/globaltype/Color_Class.Turquoise":
+	{
+		"documentation": "Gets the Turquoise Color"
+	},
+	"@base/globaltype/Color_Class.Silver":
+	{
+		"documentation": "Gets the Silver Color"
+	},
+	"@base/globaltype/Color_Class.Emerald":
+	{
+		"documentation": "Gets the Emerald Color"
+	},
+	"@base/globaltype/LinearColor.R":
+	{
+		"documentation": "The X Component of the LinearColor"
+	},
+	"@base/globaltype/LinearColor.G":
+	{
+		"documentation": "The Y Component of the LinearColor"
+	},
+	"@base/globaltype/LinearColor.B":
+	{
+		"documentation": "The Z Component of the LinearColor"
+	},
+	"@base/globaltype/LinearColor.W":
+	{
+		"documentation": "The W Component of the LinearColor"
+	},
+	"@base/globaltype/LinearColor.A":
+	{
+		"documentation": "The alpha (W) Component of the LinearColor"
+	},
+	"@base/globaltype/LinearColor_Class.White":
+	{
+		"documentation": "The X Component of the LinearColor"
+	},
+	"@base/globaltype/BoxComponent.boxExtent":
+	{
+		"documentation": "The extents (radii dimensions) of the box *"
+	},
+	"@base/globaltype/SphereComponent.sphereRadius":
+	{
+		"documentation": "The radius of the sphere *"
+	},
+	"@base/globaltype/UserWidget.widgetTree":
+	{
+		"documentation": "The widget tree contained inside this user widget initialized by the blueprint"
+	},
+	"@base/globaltype/ModuleSlot.transform":
+	{
+		"documentation": "This actual value is never used, only as a proxy for allowing the getter to work"
+	},
+	"@base/globaltype/AnalogButton.returnSpeed":
+	{
+		"documentation": "How fast the button moves back to initial position."
+	},
+	"@base/globaltype/AnalogButton.pressDeadZone":
+	{
+		"documentation": "T value the press must exceed to trigger a press event."
+	},
+	"@base/globaltype/AnalogButton.releaseDeadZone":
+	{
+		"documentation": "T value the press must drop below to trigger a release."
+	},
+	"@base/globaltype/A2GatlingBallGun.maxAmmoCount":
+	{
+		"documentation": "How much ammo should the gun start with? Developer is responsible for dealing with the shots that are fired, don't forget them!"
+	},
+	"@base/globaltype/A2GatlingBallGun.fireRate":
+	{
+		"documentation": "Time between shots in seconds. Affects all fire modes."
+	},
+	"@base/globaltype/A2GatlingBallGun.shotSpeed":
+	{
+		"documentation": "The speed at which the shot is fired."
+	},
+	"@base/globaltype/A2GatlingBallGun.reloadSpeedPerBullet":
+	{
+		"documentation": "How long it takes in seconds to reload per bullet."
+	},
+	"@base/globaltype/A2GatlingBallGun.freeGunReturnDelaySeconds":
+	{
+		"documentation": "Seconds after release before a free gun returns to its placed transform. Regrabbing cancels the return."
+	},
+	"@base/globaltype/A2GatlingBallGun.ballSizeScale":
+	{
+		"documentation": "Projectile radius multiplier for the free gun. 1 preserves the original projectile size. Applied on the next shot."
+	},
+	"@base/globaltype/A2GatlingBallGun.bDropWhenHit":
+	{
+		"documentation": "Whether ball impacts release this gun. Only applies to the free gun variant."
+	},
+	"@base/globaltype/A2GravityComponent.gravity":
+	{
+		"documentation": "Gravity acceleration vector in world space, in cm/s^2. Points in the local \"down\" direction. Zero in zero-g zones; check `strength ~= 0` before using as a direction. Magnitude equals `strength`."
+	},
+	"@base/globaltype/A2GravityComponent.strength":
+	{
+		"documentation": "Magnitude of `gravity` in cm/s^2. 0 in zero-g zones; positive in artificial-gravity zones. Guard with `if gravity.strength ~= 0` before using `upDirection` / `upRotation` to orient the camera."
+	},
+	"@base/globaltype/A2GravityComponent.upDirection":
+	{
+		"documentation": "Unit-length vector pointing in the local \"up\" direction (opposite of `gravity`). Use this as the up axis so camera roll matches the local gravity. Falls back to a default in zero-g zones."
+	},
+	"@base/globaltype/A2GravityComponent.upRotation":
+	{
+		"documentation": "Rotation that maps the global up vector (0, 0, 1) onto `upDirection`. Multiply known directions by this quaternion to rotate them into the current gravity frame."
+	},
+	"@base/globaltype/PushButton.cooldown":
+	{
+		"documentation": "How long to wait once the button is triggered before allowing it to trigger again."
+	},
+	"@base/globaltype/PushButton.bRequireGamemodeParticipation":
+	{
+		"documentation": "Whether button press events will trigger only if the player is participating in this game mode."
+	},
+	"@base/globaltype/PushButton.returnSpeed":
+	{
+		"documentation": "How fast the button moves back to initial position once cooled down."
+	},
+	"@base/globaltype/A2SoundPlayer.bServerMuted":
+	{
+		"documentation": "This property can be set on the server to mute the sound player for everybody."
+	},
+	"@base/globaltype/A2SoundPlayer.audioSphereRadius":
+	{
+		"documentation": "Players outside of this radius will never post an audio event."
+	},
+	"@base/globaltype/A2SoundPlayer.attenuationScalingFactor":
+	{
+		"documentation": "This property will scale every sound's attenuation. Default is 1.0. For example, if you play a sound\n      and it sounds very quiet, try raising this value."
+	},
+	"@base/globaltype/A2SoundPlayer.bAutoQueueMusic":
+	{
+		"documentation": "If this is true, the sound player will automatically start a music track and queue another at random when it's finished."
+	},
+	"@base/globaltype/BallSpawnerComponent.disc":
+	{
+		"documentation": "Magic Documentation for Disc property on BallSpawnerComponent"
+	},
+	"@base/globaltype/Course.anticheatParams":
+	{
+		"documentation": "Used to define how to prevent cheating during the quest."
+	},
+	"@base/globaltype/Course.timeLimit":
+	{
+		"documentation": "If set above zero the course will automatically fail after TimeLimit seconds"
+	},
+	"@base/globaltype/PropMovementComponent.effectiveRadius":
+	{
+		"documentation": "Effective radius of a ball/cylinder for the purposes of calculating magnus effect and spin-bounce torque.\nDoes not affect lift from spin if bApplyMagnusEffect is false."
+	},
+	"@base/globaltype/GrabbableComponent.constrainedMovement":
+	{
+		"documentation": "begin constrained movement config\n$$$FRK(TODO) 2025-01-20: Add component visualizers for these so they can be seen clearly in-editor"
+	},
+	"@base/globaltype/LuauMesh.texture":
+	{
+		"documentation": "Optional. When nil the mesh renders solid `color` instead"
+	},
+	"@base/globaltype/LuauMesh.color":
+	{
+		"documentation": "Solid color the mesh renders with when no texture is set (white by default)."
+	},
+	"@base/globaltype/LuauMesh.normalTexture":
+	{
+		"documentation": "Optional normal map. Forced to linear (non-sRGB) sampling on draw."
+	},
+	"@base/globaltype/LuauPointLight.position":
+	{
+		"documentation": "UFUNCTION(LuauCallable)\nstatic ALuauPointLight* New();\nstatic ULuauPointLight* New(FVector Position, float Intensity, FVector Color);"
+	},
+	"@base/globaltype/LuauPointLight.intensity":
+	{
+		"documentation": "The brightness of the light"
+	},
+	"@base/globaltype/LuauPointLight.color":
+	{
+		"documentation": "The RGB color of the light, values are from 0-1"
+	},
+	"@base/globaltype/LuauPointLight.radius":
+	{
+		"documentation": "The range of the light in world units. This is the distance at which the light's intensity will be reduced to 0."
+	},
+	"@base/globaltype/ModuleStateSpectatorLuaApi.transform":
+	{
+		"documentation": "This actual value is never used, only as a proxy for allowing the getter to work"
+	},
+	"@base/globaltype/PostProcessSettingsProxy.bloomIntensity":
+	{
+		"documentation": "Multiplier for all bloom contributions >=0: off, 1(default), >1 brighter"
+	},
+	"@base/globaltype/PostProcessSettingsProxy.bloomThreshold":
+	{
+		"documentation": "Minimum brightness the bloom starts having effect. -1:all pixels affect bloom equally (physically correct, faster as a threshold pass is omitted), 0:all pixels affect bloom brights more, 1(default), >1 brighter"
+	},
+	"@base/globaltype/PostProcessSettingsProxy.depthOfFieldFstop":
+	{
+		"documentation": "Defines the opening of the camera lens, Aperture is 1/fstop, typical lenses go down to f/1.2 (large opening), larger numbers reduce the DOF effect"
+	},
+	"@base/globaltype/PostProcessSettingsProxy.depthOfFieldFocalDistance":
+	{
+		"documentation": "Distance in which the Depth of Field effect should be sharp, in unreal units (cm)"
+	},
+	"@base/globaltype/PostProcessSettingsProxy.depthOfFieldSensorWidth":
+	{
+		"documentation": "Width of the camera sensor to assume, in mm"
+	},
+	"@base/globaltype/PostProcessSettingsProxy.chromaticAberrationIntensity":
+	{
+		"documentation": "In percent, chromatic aberration / color fringe (camera imperfection) to simulate an artifact that happens in real-world lens, mostly visible in the image corners"
+	},
+	"@base/globaltype/PostProcessSettingsProxy.motionBlurAmount":
+	{
+		"documentation": "Strength of motion blur, 0:off"
+	},
+	"@base/globaltype/PostProcessSettingsProxy.vignetteIntensity":
+	{
+		"documentation": "0-1, 0=off/no vignette, 1=strong vignette"
+	},
+	"@base/globaltype/PostProcessSettingsProxy.autoExposureBias":
+	{
+		"documentation": "Logarithmic adjustment for the exposure. 0: no adjustment, -1:2x darker, -2:4x darker, 1:2x brighter, 2:4x brighter, ..."
+	},
+	"@base/globaltype/ReplayBuffer.isPlaying":
+	{
+		"documentation": "Should the time of this replay file automatically advance?"
+	},
+	"@base/globaltype/ReplayBuffer.visible":
+	{
+		"documentation": "When false, this replay is not rendered in the world"
+	},
+	"@base/globaltype/ScraprunTrapDescriptor.customBreakObjects":
+	{
+		"documentation": "Objects that should not break automatically when the trap does"
+	},
+	"@base/globaltype/SpectatorCamera.position":
+	{
+		"documentation": "The current position of the camera (before smoothing). Setting this will change the position of this camera in game."
+	},
+	"@base/globaltype/SpectatorCamera.rotation":
+	{
+		"documentation": "The current rotation of the camera (before smoothing). Setting this will change the rotation of this camera in game."
+	},
+	"@base/globaltype/SpectatorCamera.fieldOfView":
+	{
+		"documentation": "The current vertical field of view of the camera in degrees (before smoothing). Setting this will change the field of view of this camera in game."
+	},
+	"@base/globaltype/SpectatorCamera.positionSmoothing":
+	{
+		"documentation": "How much smoothing is applied to the position. This number is the time it takes for the position to reach 50% of the target value."
+	},
+	"@base/globaltype/SpectatorCamera.rotationSmoothing":
+	{
+		"documentation": "How much smoothing is applied to the rotation. This number is the time it takes for the rotation to reach 50% of the target value."
+	},
+	"@base/globaltype/SpectatorCamera.fieldOfViewSmoothing":
+	{
+		"documentation": "How much smoothing is applied to the field of view. This number is the time it takes for the field of view to reach 50% of the target value."
+	},
+	"@base/globaltype/SpectatorCamera.rotationDeadzone":
+	{
+		"documentation": "The angular distance offset (radians) for rotation to occur"
+	},
+	"@base/globaltype/SpectatorCamera.isActive":
+	{
+		"documentation": "Whether this camera is set as the active camera. There can only be one active camera at a time."
+	},
+	"@base/globaltype/SpectatorCamera.isFollowed":
+	{
+		"documentation": "This is true when another camera script is following this camera. Usually you want to enable your camera script inputs when this is true."
+	},
+	"@base/globaltype/SpectatorCamera.nearClippingPlane":
+	{
+		"documentation": "The near clip plane of the camera. This is the closest distance that the camera will render objects."
+	},
+	"@base/globaltype/SpectatorCamera.showNameTags":
+	{
+		"documentation": "If name tags are visible in game. Defaults to true"
+	},
+	"@base/globaltype/SpectatorCamera.alwaysTick":
+	{
+		"documentation": "If true, this camera's tick() runs every frame, even when the camera is neither active nor being followed. Defaults to false."
+	},
+	"@base/globaltype/SpectatorCamera.hideNearestHead":
+	{
+		"documentation": "If the closest head to the camera should be visible"
+	},
+	"@base/globaltype/SpectatorDebug.goalExplosions":
+	{
+		"documentation": "Manually trigger goal explosion effects"
+	},
+	"@base/globaltype/SpectatorDebug.scrapRunSpinners":
+	{
+		"documentation": "If the scraprun spinners should spin"
+	},
+	"@base/globaltype/SpectatorDebug.placeBallHereVisuals":
+	{
+		"documentation": "Enable or disable the ball place visual in the center of arenas"
+	},
+	"@base/globaltype/SpectatorDebug.replayBallScaleMultiplier":
+	{
+		"documentation": "Multiplier for scale of all balls in the replay"
+	},
+	"@base/globaltype/MeshInstance.visuals":
+	{
+		"documentation": "Properties set via the LE and Sandbox Engine"
+	},
+	"@base/globaltype/SEMaterial.material":
+	{
+		"documentation": "[117+] Rest of the Universal Materials\n [117] Scraprun Red Grid Fade"
+	},
+	"@base/globaltype/ReplicatedFrequentData.leftThrusterActive":
+	{
+		"documentation": "Rest of state (todo separate this out)"
+	},
+	"@base/globaltype/ReplicatedFrequentData.thrusterEnergyToForceScalar":
+	{
+		"documentation": "This value is 0 if thrusters are not active, or the result of GetEnergyToForceScalar() rounded up to the nearest\nint from the player's boost component. Only 3 bits are kept (values 0 - 3)."
+	},
+	"@base/globaltype/ReplicatedFrequentData.tackleGeneration":
+	{
+		"documentation": "TODO: can this actually be an int8? not sure if it will overflow after x tackles"
+	},
+	"@base/globaltype/ReplicatedFrequentData.headToFloorDistance":
+	{
+		"documentation": "only use the first 4 bits of this, 0-16"
+	},
+	"@base/globaltype/Transition.length":
+	{
+		"documentation": "The length in seconds this transition will take to go from start to finish"
+	},
+	"@base/globaltype/BallSpawnParameters.type":
+	{
+		"documentation": "The type of the ball to spawn, If blank it will use the default"
+	},
+	"@base/globaltype/RotateConeParams.pivot":
+	{
+		"documentation": "External pivot point to rotate around. If blank, will rotate around the current transform of this actor."
+	},
+	"@base/globaltype/RotateConeParams.bUseCustomOrigin":
+	{
+		"documentation": "Scene under the constrained Primitive, which specifies which point on the Primitive should actually be constrained to the Pivot point. If unset, the origin of the Primitive will be constrained."
+	},
+	"@base/globaltype/RotateConeParams.coneAxis":
+	{
+		"documentation": "Axis of the cone"
+	},
+	"@base/globaltype/RotateConeParams.degreesOfRotation":
+	{
+		"documentation": "Degrees allowed to rotate"
+	},
+	"@base/globaltype/RotateFreeParams.pivot":
+	{
+		"documentation": "External pivot point to rotate around. If blank, will rotate around the current transform of this actor."
+	},
+	"@base/globaltype/RotateTwoAxisParams.pivot":
+	{
+		"documentation": "External pivot point to rotate around. If blank, will rotate around the current transform of this actor."
+	},
+	"@base/globaltype/RotateTwoAxisParams.bUseCustomOrigin":
+	{
+		"documentation": "Scene under the constrained Primitive, which specifies which point on the Primitive should actually be constrained to the Pivot point. If unset, the origin of the Primitive will be constrained."
+	},
+	"@base/globaltype/RotateTwoAxisParams.firstAxis":
+	{
+		"documentation": "First axis to rotate around, in pivot space."
+	},
+	"@base/globaltype/RotateTwoAxisParams.firstAxisDegreesOfRotation":
+	{
+		"documentation": "Degrees first axis allowed to rotate, measured as an arc/field-of-view"
+	},
+	"@base/globaltype/RotateTwoAxisParams.secondAxis":
+	{
+		"documentation": "Second axis to rotate around, in pivot space."
+	},
+	"@base/globaltype/RotateTwoAxisParams.secondAxisDegreesOfRotation":
+	{
+		"documentation": "Degrees second axis allowed to rotate, measured as an arc/field-of-view"
+	},
+	"@base/globaltype/RotateOneAxisParams.pivot":
+	{
+		"documentation": "External pivot point to rotate around. If blank, will rotate around the current transform of this actor."
+	},
+	"@base/globaltype/RotateOneAxisParams.bUseCustomOrigin":
+	{
+		"documentation": "Scene under the constrained Primitive, which specifies which point on the Primitive should actually be constrained to the Pivot point. If unset, the origin of the Primitive will be constrained."
+	},
+	"@base/globaltype/RotateOneAxisParams.axis":
+	{
+		"documentation": "Axis to rotate around, in pivot space."
+	},
+	"@base/globaltype/RotateOneAxisParams.degreesOfRotation":
+	{
+		"documentation": "Degrees allowed to rotate, measured as an arc/field-of-view"
+	},
+	"@base/globaltype/RotateOneAxisParams.handFollowType":
+	{
+		"documentation": "Defines how the Grabbable will rotate to follow the grabbing hand."
+	},
+	"@base/globaltype/TranslateTwoAxisParams.topLeft":
+	{
+		"documentation": "Top-left of rectangle to constrain motion to. Right axis of this component defines top edge of rectangle."
+	},
+	"@base/globaltype/TranslateTwoAxisParams.bottomRight":
+	{
+		"documentation": "Bottom-Right of rectangle to constrain motion to. Orientation not used."
+	},
+	"@base/globaltype/TranslateTwoAxisParams.bUseCustomOrigin":
+	{
+		"documentation": "Scene under the constrained Primitive, which specifies which point on the Primitive should actually be constrained to the line. If unset, the origin of the Primitive will be constrained."
+	},
+	"@base/globaltype/TranslateOneAxisParams.bUseCustomOrigin":
+	{
+		"documentation": "Scene under the constrained Primitive, which specifies which point on the Primitive should actually be constrained to the line. If unset, the origin of the Primitive will be constrained."
+	},
+	"@base/globaltype/ReplayFileMetadata.gameVersion":
+	{
+		"documentation": "From the file header, not the metadata proto"
+	},
+	"@base/globaltype/ReplayFileMetadata.positionPrecision":
+	{
+		"documentation": "One quantization step: cm for positions, degrees for rotations. 0 = missing stamp"
+	},
+	"@base/globaltype/ReplayFrame.interpolated":
+	{
+		"documentation": "Not serialized, used to mark interpolated frames"
+	},
+	"@base/globaltype/ReplayFrame.replayVersion":
+	{
+		"documentation": "version of 0 means this frame has no real data"
+	},
+	"@base/globaltype/ReplayFrame.players":
+	{
+		"documentation": "Array of all players in the game"
+	},
+	"@base/globaltype/ReplayFrame.spectators":
+	{
+		"documentation": "Array of all spectators in the game"
+	},
+	"@base/globaltype/ReplayFrame.balls":
+	{
+		"documentation": "Array of all balls in the game"
+	},
+	"@base/globaltype/ReplayFrame.mapName":
+	{
+		"documentation": "The name of the map this frame was recorded on"
+	},
+	"@base/globaltype/ReplaySpectator.playerId":
+	{
+		"documentation": "Arbitrary id for the player, given by the server when they join"
+	},
+	"@base/globaltype/ReplaySpectator.isLocalPlayer":
+	{
+		"documentation": "Is this player our own player?"
+	},
+	"@base/globaltype/ReplaySpectator.transform":
+	{
+		"documentation": "Pos/rot of the spectator"
+	},
+	"@base/globaltype/ReplayPlayer.playerId":
+	{
+		"documentation": "Unique ID for the player. This is unique within a server, but does not identify this player across servers."
+	},
+	"@base/globaltype/ReplayPlayer.playerName":
+	{
+		"documentation": "The name of the player"
+	},
+	"@base/globaltype/ReplayPlayer.isLocalPlayer":
+	{
+		"documentation": "Is this player our own player?"
+	},
+	"@base/globaltype/ReplayPlayer.root":
+	{
+		"documentation": "Transform of the player's rig"
+	},
+	"@base/globaltype/ReplayPlayer.head":
+	{
+		"documentation": "Transform of the player's camera position"
+	},
+	"@base/globaltype/ReplayPlayer.leftHand":
+	{
+		"documentation": "Transform of the player's left hand"
+	},
+	"@base/globaltype/ReplayPlayer.rightHand":
+	{
+		"documentation": "Transform of the player's right hand"
+	},
+	"@base/globaltype/ReplayPlayer.velocity":
+	{
+		"documentation": "Velocity of the player's rig"
+	},
+	"@base/globaltype/ReplayPlayer.leftThrusterActive":
+	{
+		"documentation": "True if using the left hand thruster"
+	},
+	"@base/globaltype/ReplayPlayer.rightThrusterActive":
+	{
+		"documentation": "True if using the right hand thruster"
+	},
+	"@base/globaltype/ScraprunStats.winningTeam":
+	{
+		"documentation": "0 - Runners, 1 - Scrappers"
+	}
+}
