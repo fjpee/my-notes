@@ -1,4 +1,4 @@
 {
-  "version": "1.1.0",
-  "notes": "• Updates now use fjpee/my-notes automatically — no more typing the repo name\n• Full changelog is shown when an update is available\n• New Quick Launch section: open Notepad, Calculator, Explorer, or any app you add\n• Auto-check for updates a few seconds after launch\n• Small UI polish in the Updates dialog"
+  "version": "1.2.0",
+  "notes": "• Attach files to any note (paperclip button or Attachments section)\n• Open or remove attachments; image thumbnails for common image types\n• Files are stored in an attachments folder next to the app\n• Note list shows 📎 count when a note has files\n• Clearer update message if your app is newer than GitHub\n• Quick Launch + auto repo from 1.1.0 still included"
 }
