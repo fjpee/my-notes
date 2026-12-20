@@ -1314,7 +1314,7 @@ def main():
 
     config = json.loads(by_path["neutralino.config.json"].decode("utf-8"))
     current_version = str(config.get("version", ""))
-    if current_version not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", VERSION, MANIFEST_VERSION}:
+    if current_version not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.2", "1.0.3", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected app version 3.3.0 or {VERSION}, found {current_version!r}")
     config["version"] = VERSION
     patched_html = upgrade_html(patched_html)
