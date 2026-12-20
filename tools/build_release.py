@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
 VERSION = "1.0.0"
+# Temporary manifest bridge: lets existing 3.10.0 updaters receive the 1.0.0 package.
+MANIFEST_VERSION = "3.10.1"
 
 OLD_RULE = (
     b".app.struct-stacked .side .nav,.app.struct-stacked .side .sec,"
@@ -417,7 +419,8 @@ def upgrade_private_updater(html_bytes: bytes) -> bytes:
         check_old = """        if (cmp(lastVersion, cur()) > 0) emit({ type:"available", version:lastVersion, notes:lastNotes });
         else emit({ type:"none", version:lastVersion, notes:lastNotes });"""
         check_new = """        const resetFromLegacyVersion = lastVersion === "1.0.0" && cmp(cur(), "3.10.0") >= 0;
-        if (cmp(lastVersion, cur()) > 0 || resetFromLegacyVersion) emit({ type:"available", version:lastVersion, notes:lastNotes });
+        const bootstrapBridgeAlreadyInstalled = lastVersion === "3.10.1" && cmp(cur(), "1.0.0") === 0;
+        if ((cmp(lastVersion, cur()) > 0 && !bootstrapBridgeAlreadyInstalled) || resetFromLegacyVersion) emit({ type:"available", version:lastVersion, notes:lastNotes });
         else emit({ type:"none", version:lastVersion, notes:lastNotes });"""
         if html.count(check_old) == 1:
             html = html.replace(check_old, check_new, 1)
@@ -1100,7 +1103,7 @@ def main():
 
     config = json.loads(by_path["neutralino.config.json"].decode("utf-8"))
     current_version = str(config.get("version", ""))
-    if current_version not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", VERSION}:
+    if current_version not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected app version 3.3.0 or {VERSION}, found {current_version!r}")
     config["version"] = VERSION
     patched_html = upgrade_html(patched_html)
@@ -1115,7 +1118,7 @@ def main():
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    if str(manifest.get("version", "")) not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", VERSION}:
+    if str(manifest.get("version", "")) not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected update.json version 3.3.0 or {VERSION}, found {manifest.get('version')!r}")
     notes = str(manifest.get("notes", manifest.get("changelog", ""))).strip()
     notes = "\n".join(line for line in notes.splitlines() if "Custom Control Centre name:" not in line and "Quick Tools:" not in line)
@@ -1136,7 +1139,7 @@ def main():
     for release_note in release_notes:
         if release_note not in notes:
             notes = (notes + "\n" if notes else "") + release_note
-    manifest["version"] = VERSION
+    manifest["version"] = MANIFEST_VERSION
     manifest["notes"] = notes
     MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -1178,7 +1181,7 @@ def main():
     ARCHIVE.write_bytes(rebuilt)
     print(f"Built {ARCHIVE.name}: {len(original)} -> {len(rebuilt)} bytes")
     print(f"Embedded app version: {VERSION}")
-    print(f"Update manifest version: {manifest['version']}")
+    print(f"Update manifest version: {manifest['version']} (temporary compatibility bridge)")
     print("Verified archive entries:", ", ".join(path for path, _, _ in check_files))
 
 if __name__ == "__main__":
