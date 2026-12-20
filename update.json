@@ -1,4 +1,4 @@
 {
-  "version": "1.3.0",
-  "notes": "• Rehaul: smoother note list, focus mode, and toast notifications\n• Sort notes by last edited, created, title, or pinned\n• Word & character count while you type\n• Keyboard shortcuts: Ctrl+N new · Ctrl+F search · Ctrl+S save · Ctrl+E focus · / to search · Esc exits focus\n• Search also matches attachment names\n• Toast when an update is available\n• Attachments, Quick Launch, and auto-updates still included"
+  "version": "1.4.0",
+  "notes": "• App Hub: bigger launcher with app cards, icons, and Browse…\n• Main app dropdown in the sidebar — pick your favourite and open it in one click\n• Star any app to set it as Main\n• Add custom apps with emoji icons\n• Sort row + toasts restored/polished\n• Still includes attachments, focus mode, shortcuts"
 }
