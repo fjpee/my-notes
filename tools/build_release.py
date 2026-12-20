@@ -625,7 +625,7 @@ def upgrade_dashboard_extras(html_bytes: bytes) -> bytes:
 
 def upgrade_level_editor(html_bytes: bytes, api_source: str, definitions: dict) -> bytes:
     html = html_bytes.decode("utf-8")
-    marker = "RTXFJP_LEVEL_EDITOR_390"
+    marker = "RTXFJP_LEVEL_EDITOR_LIBRARY_311"
     if marker in html:
         return html_bytes
     api_json = json.dumps(api_source, ensure_ascii=False).replace("</", "<\\/")
@@ -634,7 +634,7 @@ def upgrade_level_editor(html_bytes: bytes, api_source: str, definitions: dict) 
     if html.count(anchor) != 1:
         raise ValueError("Could not locate dashboard extras for Level Editor insertion")
     extra = r"""
-  /* RT XFJP_LEVEL_EDITOR_390 */
+  /* RT XFJP_LEVEL_EDITOR_LIBRARY_311 */
   function initLevelEditor(){
     const root=$("#odControlCentre");if(!root||root.dataset.levelEditor)return;root.dataset.levelEditor="1";
     const nav=root.querySelector(".odc-nav"),content=root.querySelector(".odc-content");if(!nav||!content)return;
@@ -1190,7 +1190,7 @@ def main():
         raise ValueError("Dashboard extras did not survive archive rebuild")
     if b"RTXFJP_LEVEL_EDITOR_390" not in checked["resources/index.html"] or b"RTXFJP_LEVEL_EDITOR_TOP_310" not in checked["resources/index.html"]:
         raise ValueError("Level Editor did not survive archive rebuild")
-    if b"drawLibrary" not in checked["resources/index.html"] or b"libraryCategory" not in checked["resources/index.html"]:
+    if b"RTXFJP_LEVEL_EDITOR_LIBRARY_311" not in checked["resources/index.html"] or b"drawLibrary" not in checked["resources/index.html"] or b"libraryCategory" not in checked["resources/index.html"]:
         raise ValueError("Level Editor searchable script library did not survive archive rebuild")
     if b"RTXFJP_PRIVATE_UPDATER_360" not in checked["resources/index.html"]:
         raise ValueError("Private GitHub updater did not survive archive rebuild")
