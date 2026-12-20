@@ -59,7 +59,7 @@ Use **Export backup** before significant changes and store the exported file out
 - `tools/build_release.py` patches and rebuilds the archive, verifies archive entries and embedded version information, and validates inline JavaScript.
 - `.github/workflows/build-release.yml` runs on relevant builder/workflow changes or by manual dispatch. It checks Python syntax, runs the builder, verifies the release manifest and commits the rebuilt archive and manifest together.
 
-Keep the embedded app version and manifest version in sync. The update manifest keeps a legacy bridge version for existing 3.10.0 installations and a separate `appVersion` (1.0.1), so the newly updated app does not mistake the bridge for another release. A follow-up fix ensures existing private-updater builds also show the download action for the reset. The workflow intentionally does not claim to build or replace the Windows executable.
+Keep the embedded app version and manifest version in sync. The update manifest now reports the actual app version directly (`1.0.2`). The one-time 3.10.1 compatibility bridge has ended. The workflow intentionally does not claim to build or replace the Windows executable.
 
 ## Privacy and credentials
 
