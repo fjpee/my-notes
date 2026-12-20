@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the 1.0.0 private-repository app release."""
+"""Build and verify the 1.0.5 private-repository app release."""
 import hashlib
 import json
 import re
@@ -1288,7 +1288,7 @@ def upgrade_le_scripts_v104(html_bytes: bytes) -> bytes:
 
 
 def upgrade_le_scripts_v105(html_bytes: bytes) -> bytes:
-    """Restore reusable LE snippets and reserve BeginPlay for complete gamemode scripts."""
+    """Correct reusable snippets and install complete BeginPlay-based game-mode controllers."""
     html = html_bytes.decode("utf-8")
     marker = "RTXFJP_LE_SCRIPTS_105"
     if marker in html:
@@ -1319,7 +1319,7 @@ def upgrade_le_scripts_v105(html_bytes: bytes) -> bytes:
             if quoted:
                 if escaped:
                     escaped = False
-                elif char == "\\\\":
+                elif char == "\\":
                     escaped = True
                 elif char == '"':
                     quoted = False
@@ -1340,7 +1340,7 @@ def upgrade_le_scripts_v105(html_bytes: bytes) -> bytes:
             lines = item[4].splitlines()
             if len(lines) >= 2 and lines[0].strip() == "function BeginPlay()" and lines[-1].strip() == "end":
                 body = lines[1:-1]
-                item[4] = "\\n".join(line[4:] if line.startswith("    ") else line for line in body).strip()
+                item[4] = "\n".join(line[4:] if line.startswith("    ") else line for line in body).strip()
         replacement = "    leScripts.push(..."+json.dumps(examples, ensure_ascii=False).replace("</", "<\\/")+");"
         html = html[:push_start] + replacement + html[array_end + 2:]
         cursor = push_start + len(replacement)
@@ -1348,29 +1348,474 @@ def upgrade_le_scripts_v105(html_bytes: bytes) -> bytes:
     if converted != 2:
         raise ValueError(f"Expected two embedded physical script libraries, converted {converted}")
 
-    new_modes = [
-      ["Switch Puzzle Escape",
-       "Players activate two separate physical switches to unlock the exit door. This is a compact co-op puzzle controller.",
-       "Build two switch/button actors with BasicButtonComponent and a visible exit door mesh with MovableComponent. Set the door's closed position and open offset. Assign the three component references. The switches can be placed in separate rooms to require teamwork.",
-       "local switchA: BasicButtonComponent = yourFirstSwitch\nlocal switchB: BasicButtonComponent = yourSecondSwitch\nlocal exitDoor: MovableComponent = yourExitDoorMovable\nlocal closedPosition = exitDoor:getBeginPlayLocation()\nlocal openPosition = closedPosition + Vector.new(0, 0, 240)\nlocal firstActivated = false\nlocal secondActivated = false\nlocal unlocked = false\n\nlocal function checkUnlock()\n    if unlocked or not (firstActivated and secondActivated) then return end\n    unlocked = true\n    exitDoor:setTranslationTarget(openPosition)\n    exitDoor:setIsTranslating(true)\n    print(\"Exit unlocked\")\nend\n\nfunction BeginPlay()\n    exitDoor:setTranslationSpeed(220)\n    switchA.onButtonPressEvent:Listen(function()\n        firstActivated = true\n        print(\"Switch one activated\")\n        checkUnlock()\n    end)\n    switchB.onButtonPressEvent:Listen(function()\n        secondActivated = true\n        print(\"Switch two activated\")\n        checkUnlock()\n    end)\nend"],
-      ["Driftball Goal Match",
-       "A timed ball-match controller that listens for goal events, updates the score component and starts a round countdown.",
-       "Place the mode's GoalComponent(s), a ScoreComponent and a GameTimeComponent in the level. Connect every goal event you want counted. Configure team scoring/goal ownership in the Level Editor's components. Set the round length in milliseconds.",
-       "local goal: GoalComponent = yourGoalComponent\nlocal score: ScoreComponent = yourScoreComponent\nlocal timer: GameTimeComponent = yourGameTimeComponent\nlocal roundLengthMs = 180000\n\nlocal function onGoalScored(goalInfo: GoalInfo)\n    score:incrementScore(goalInfo)\n    print(\"Goal scored\")\nend\n\nfunction BeginPlay()\n    goal.onGoalScored:Listen(onGoalScored)\n    timer:setRoundTime(roundLengthMs)\n    timer.onCountdownEnd:Listen(function()\n        print(\"Driftball match started\")\n    end)\n    timer.onTimerStopped:Listen(function()\n        print(\"Driftball match ended\")\n    end)\n    timer:startTimerWithCountdown(5000)\nend"]
-    ]
-    mode_payload = json.dumps(new_modes, ensure_ascii=False).replace("</", "<\\/")
-    add_mode_js = "    /* "+marker+" */\n    gameModes.push(..."+mode_payload+");\\n"
-    if html.count("    function show(){") != 2:
-        raise ValueError("Could not find both Game Modes render entry points")
-    html = html.replace("    function show(){", add_mode_js + "    function show(){")
-    html = html.replace("Complete game-mode starters with full BeginPlay code and a build list.",
-                        "Complete game-mode controllers. BeginPlay is used only as the mode's start hook; helper functions and shared state stay outside it.")
-    if html.count(marker) != 2:
-        raise ValueError("The 1.0.5 lifecycle correction did not reach both Level Editor views")
-    if "leScripts.forEach(s=>" in html:
-        raise ValueError("A global BeginPlay wrapper was left in the LE snippet library")
-    return html.encode("utf-8")
+    modes = [
+      ["Checkpoint Rally",
+       "A timed individual course with a start gate, two ordered checkpoints and a finish gate. Players only get a finish time after completing the route in order.",
+       "Create four separate invisible PhysicalComponent trigger volumes: Start, Checkpoint 1, Checkpoint 2 and Finish. Add one GameTimeComponent for the round clock. Put visible signs or pads beside the trigger volumes. Players step on Start after the countdown, then pass both checkpoints before Finish.",
+       """function BeginPlay()
+    local timer: GameTimeComponent = yourGameTimeComponent
+    local startGate: PhysicalComponent = yourStartGate
+    local checkpointOne: PhysicalComponent = yourCheckpointOne
+    local checkpointTwo: PhysicalComponent = yourCheckpointTwo
+    local finishGate: PhysicalComponent = yourFinishGate
+    local roundLive = false
+    local stageByPlayer = {}
+    local finishOrder = {}
 
+    local function tellPlayer(playerIndex: number, message: string)
+        local pawn = VRPawn.getPlayerByID(playerIndex)
+        if pawn ~= nil then
+            pawn:showHUDMessageLuau(message, 3)
+        end
+    end
+
+    startGate.onOverlapByPlayerServer.Listen(function(playerIndex: number)
+        if not roundLive then return end
+        if stageByPlayer[playerIndex] ~= nil then return end
+        stageByPlayer[playerIndex] = 0
+        tellPlayer(playerIndex, "Race started. Find checkpoint one.")
+    end)
+
+    checkpointOne.onOverlapByPlayerServer.Listen(function(playerIndex: number)
+        if not roundLive or stageByPlayer[playerIndex] ~= 0 then return end
+        stageByPlayer[playerIndex] = 1
+        tellPlayer(playerIndex, "Checkpoint one reached.")
+    end)
+
+    checkpointTwo.onOverlapByPlayerServer.Listen(function(playerIndex: number)
+        if not roundLive or stageByPlayer[playerIndex] ~= 1 then return end
+        stageByPlayer[playerIndex] = 2
+        tellPlayer(playerIndex, "Checkpoint two reached. Head for the finish.")
+    end)
+
+    finishGate.onOverlapByPlayerServer.Listen(function(playerIndex: number)
+        if not roundLive or stageByPlayer[playerIndex] ~= 2 then return end
+        stageByPlayer[playerIndex] = 3
+        table.insert(finishOrder, playerIndex)
+        tellPlayer(playerIndex, "Finished! Position: " .. tostring(#finishOrder))
+        print("Rally finish", #finishOrder, "player", playerIndex)
+    end)
+
+    timer.onCountdownEnd.Listen(function()
+        roundLive = true
+        Gamemode:startGame()
+        print("Checkpoint Rally is live")
+    end)
+
+    timer.onTimerStopped.Listen(function()
+        roundLive = false
+        Gamemode:stopGame()
+        print("Checkpoint Rally ended. Finishers:", #finishOrder)
+        for position, playerIndex in ipairs(finishOrder) do
+            print("Position", position, "player", playerIndex)
+        end
+    end)
+
+    timer:setRoundTime(300000)
+    timer:startTimerWithCountdown(5000)
+end"""],
+      ["Hill Control",
+       "Teams contest one physical hill. The team with more players inside earns one point each second; first to the target score wins.",
+       "Create a hill marker and an invisible PhysicalComponent trigger covering the capture area. Add a ScoreComponent and GameTimeComponent. Set Team One and Team Two below to the team indexes used by your level.",
+       """function BeginPlay()
+    local hill: PhysicalComponent = yourHillZonePhysicalComponent
+    local score: ScoreComponent = yourScoreComponent
+    local timer: GameTimeComponent = yourGameTimeComponent
+    local TeamOneIndex = 67
+    local TeamTwoIndex = 68
+    local TargetScore = 60
+    local roundLive = false
+    local occupants = {}
+    local teamScores = { [TeamOneIndex] = 0, [TeamTwoIndex] = 0 }
+
+    local function endRound(message: string)
+        if not roundLive then return end
+        roundLive = false
+        timer:pauseTimer()
+        Gamemode:stopGame()
+        print(message)
+    end
+
+    local function scoreTick()
+        if not roundLive then return end
+        local one = 0
+        local two = 0
+        for playerIndex, _ in pairs(occupants) do
+            local teamIndex = VRPawn.getTeamIndexByID(playerIndex)
+            if teamIndex == TeamOneIndex then
+                one += 1
+            elseif teamIndex == TeamTwoIndex then
+                two += 1
+            end
+        end
+
+        if one > two then
+            teamScores[TeamOneIndex] += 1
+        elseif two > one then
+            teamScores[TeamTwoIndex] += 1
+        end
+        score:setTeamPoints(TeamOneIndex, teamScores[TeamOneIndex])
+        score:setTeamPoints(TeamTwoIndex, teamScores[TeamTwoIndex])
+
+        if teamScores[TeamOneIndex] >= TargetScore then
+            endRound("Hill Control winner: team " .. tostring(TeamOneIndex))
+        elseif teamScores[TeamTwoIndex] >= TargetScore then
+            endRound("Hill Control winner: team " .. tostring(TeamTwoIndex))
+        end
+    end
+
+    hill.onOverlapByPlayerServer.Listen(function(playerIndex: number)
+        occupants[playerIndex] = true
+    end)
+    hill.onOverlapEndByPlayerServer.Listen(function(playerIndex: number)
+        occupants[playerIndex] = nil
+    end)
+
+    timer.onCountdownEnd.Listen(function()
+        roundLive = true
+        Gamemode:startGame()
+        print("Hill Control is live")
+    end)
+    timer.onTimerStopped.Listen(function()
+        if roundLive then
+            roundLive = false
+            Gamemode:stopGame()
+            print("Hill Control time limit reached")
+        end
+    end)
+
+    score:resetScore()
+    timer:setRoundTime(180000)
+    LuauClock.createTimer(1.0, scoreTick)
+    timer:startTimerWithCountdown(5000)
+end"""],
+      ["Button Rush",
+       "A timed free-for-all. Players hit any of the arena's replicated buttons to earn points; the controller tracks each player's score.",
+       "Place three A2ReplicatedPushButtonActor buttons around the arena and one GameTimeComponent. Set button cooldowns in the Level Editor so one player cannot farm a single held press.",
+       """function BeginPlay()
+    local timer: GameTimeComponent = yourGameTimeComponent
+    local buttonA: A2ReplicatedPushButtonActor = yourButtonA
+    local buttonB: A2ReplicatedPushButtonActor = yourButtonB
+    local buttonC: A2ReplicatedPushButtonActor = yourButtonC
+    local roundLive = false
+    local scores = {}
+
+    local function awardPoint(pawn: VRPawn)
+        if not roundLive or pawn == nil then return end
+        local playerIndex = pawn:getPlayerIndex()
+        scores[playerIndex] = (scores[playerIndex] or 0) + 1
+        pawn:showHUDMessageLuau("Button Rush points: " .. tostring(scores[playerIndex]), 2)
+        print("Button Rush", playerIndex, scores[playerIndex])
+    end
+
+    buttonA.onPushButtonTriggeredOnServer.Listen(function(button: PushButton, pawn: VRPawn)
+        awardPoint(pawn)
+    end)
+    buttonB.onPushButtonTriggeredOnServer.Listen(function(button: PushButton, pawn: VRPawn)
+        awardPoint(pawn)
+    end)
+    buttonC.onPushButtonTriggeredOnServer.Listen(function(button: PushButton, pawn: VRPawn)
+        awardPoint(pawn)
+    end)
+
+    timer.onCountdownEnd.Listen(function()
+        roundLive = true
+        Gamemode:startGame()
+        print("Button Rush is live")
+    end)
+    timer.onTimerStopped.Listen(function()
+        roundLive = false
+        Gamemode:stopGame()
+        local winner = nil
+        local bestScore = -1
+        for playerIndex, points in pairs(scores) do
+            if points > bestScore then
+                winner = playerIndex
+                bestScore = points
+            end
+        end
+        print("Button Rush winner:", winner or "None", "score:", math.max(0, bestScore))
+    end)
+
+    timer:setRoundTime(90000)
+    timer:startTimerWithCountdown(5000)
+end"""],
+      ["Survival Gauntlet",
+       "Players get three lives to cross a hazard course and reach the exit before the round timer ends. Hazard contacts consume a life.",
+       "Create three invisible PhysicalComponent hazard triggers and one exit trigger. Add a GameTimeComponent. This controller tracks lives and finishers; it does not apply game damage or teleport players.",
+       """function BeginPlay()
+    local timer: GameTimeComponent = yourGameTimeComponent
+    local hazardA: PhysicalComponent = yourHazardA
+    local hazardB: PhysicalComponent = yourHazardB
+    local hazardC: PhysicalComponent = yourHazardC
+    local exitGate: PhysicalComponent = yourExitGate
+    local StartingLives = 3
+    local roundLive = false
+    local lives = {}
+    local eliminated = {}
+    local finishers = {}
+
+    local function hitHazard(playerIndex: number)
+        if not roundLive or eliminated[playerIndex] or finishers[playerIndex] then return end
+        lives[playerIndex] = (lives[playerIndex] or StartingLives) - 1
+        local pawn = VRPawn.getPlayerByID(playerIndex)
+        if lives[playerIndex] <= 0 then
+            eliminated[playerIndex] = true
+            if pawn ~= nil then pawn:showHUDMessageLuau("You are out. Spectate until the next round.", 3) end
+        elseif pawn ~= nil then
+            pawn:showHUDMessageLuau("Lives remaining: " .. tostring(lives[playerIndex]), 2)
+        end
+    end
+
+    local function attachHazard(zone: PhysicalComponent)
+        zone.onOverlapByPlayerServer.Listen(function(playerIndex: number)
+            hitHazard(playerIndex)
+        end)
+    end
+
+    attachHazard(hazardA)
+    attachHazard(hazardB)
+    attachHazard(hazardC)
+
+    exitGate.onOverlapByPlayerServer.Listen(function(playerIndex: number)
+        if not roundLive or eliminated[playerIndex] or finishers[playerIndex] then return end
+        finishers[playerIndex] = true
+        local pawn = VRPawn.getPlayerByID(playerIndex)
+        if pawn ~= nil then pawn:showHUDMessageLuau("Course cleared!", 3) end
+        print("Survival Gauntlet finisher:", playerIndex)
+    end)
+
+    timer.onCountdownEnd.Listen(function()
+        roundLive = true
+        Gamemode:startGame()
+        print("Survival Gauntlet is live")
+    end)
+    timer.onTimerStopped.Listen(function()
+        roundLive = false
+        Gamemode:stopGame()
+        local total = 0
+        for _ in pairs(finishers) do total += 1 end
+        print("Survival Gauntlet ended. Finishers:", total)
+    end)
+
+    timer:setRoundTime(240000)
+    timer:startTimerWithCountdown(5000)
+end"""],
+      ["Switch Puzzle Escape",
+       "Two separate physical switches must be activated before the exit door opens. The switches can be placed in different rooms for a co-op puzzle.",
+       "Place two BasicButtonComponent switches and a visible exit-door mesh with a MovableComponent. Set the door pivot and open offset, then assign the three references.",
+       """function BeginPlay()
+    local switchA: BasicButtonComponent = yourFirstSwitch
+    local switchB: BasicButtonComponent = yourSecondSwitch
+    local exitDoor: MovableComponent = yourExitDoorMovable
+    local closedPosition = exitDoor:getBeginPlayLocation()
+    local openPosition = closedPosition + Vector.new(0, 0, 240)
+    local firstActivated = false
+    local secondActivated = false
+    local unlocked = false
+
+    local function checkUnlock()
+        if unlocked or not (firstActivated and secondActivated) then return end
+        unlocked = true
+        exitDoor:setTranslationTarget(openPosition)
+        exitDoor:setIsTranslating(true)
+        print("Exit unlocked")
+    end
+
+    exitDoor:setTranslationSpeed(220)
+    switchA.onButtonPressEvent.Listen(function()
+        firstActivated = true
+        checkUnlock()
+    end)
+    switchB.onButtonPressEvent.Listen(function()
+        secondActivated = true
+        checkUnlock()
+    end)
+end"""],
+      ["Disc Goal Match",
+       "A timed team match. GoalComponent events feed GoalInfo into ScoreComponent so its configured team scoring rules update the match score.",
+       "Place the goal actors for both ends, assign each GoalComponent to the script, and add a ScoreComponent plus GameTimeComponent. Set Team One and Team Two to match the level's team indexes.",
+       """function BeginPlay()
+    local goalA: GoalComponent = yourGoalComponentA
+    local goalB: GoalComponent = yourGoalComponentB
+    local score: ScoreComponent = yourScoreComponent
+    local timer: GameTimeComponent = yourGameTimeComponent
+    local TeamOneIndex = 67
+    local TeamTwoIndex = 68
+    local roundLive = false
+
+    local function recordGoal(goalInfo: GoalInfo)
+        if not roundLive then return end
+        score:incrementScore(goalInfo)
+        print("Goal:", goalInfo.playerScored, "team:", goalInfo.scoringTeam, "points:", goalInfo.goalPoints)
+    end
+
+    goalA.onGoalScored.Listen(recordGoal)
+    goalB.onGoalScored.Listen(recordGoal)
+
+    timer.onCountdownEnd.Listen(function()
+        roundLive = true
+        Gamemode:startGame()
+        print("Disc Goal Match is live")
+    end)
+    timer.onTimerStopped.Listen(function()
+        roundLive = false
+        Gamemode:stopGame()
+        print("Disc Goal Match ended")
+        print("Team", TeamOneIndex, "score:", score:getTeamPoints(TeamOneIndex))
+        print("Team", TeamTwoIndex, "score:", score:getTeamPoints(TeamTwoIndex))
+    end)
+
+    score:resetScore()
+    timer:setRoundTime(180000)
+    timer:startTimerWithCountdown(5000)
+end"""],
+      ["Payload Escort",
+       "Two teams contest a moving payload. It advances when the escort team outnumbers defenders in the control zone and rolls back when defenders take control.",
+       "Add a visible cart/payload with a MovableComponent, an invisible PhysicalComponent trigger covering the contest area and a GameTimeComponent. Set the two team indexes and the route axis/length to suit your map.",
+       """function BeginPlay()
+    local payload: MovableComponent = yourPayloadMovableComponent
+    local contestZone: PhysicalComponent = yourPayloadContestZone
+    local timer: GameTimeComponent = yourGameTimeComponent
+    local EscortTeamIndex = 67
+    local DefendingTeamIndex = 68
+    local RouteLength = 1200
+    local Progress = 0
+    local StartPosition = payload:getBeginPlayLocation()
+    local Occupants = {}
+    local roundLive = false
+
+    local function movePayload()
+        if not roundLive then return end
+        local escorts = 0
+        local defenders = 0
+        for playerIndex, _ in pairs(Occupants) do
+            local teamIndex = VRPawn.getTeamIndexByID(playerIndex)
+            if teamIndex == EscortTeamIndex then
+                escorts += 1
+            elseif teamIndex == DefendingTeamIndex then
+                defenders += 1
+            end
+        end
+
+        local oldProgress = Progress
+        if escorts > defenders then
+            Progress = math.min(RouteLength, Progress + 100)
+        elseif defenders > escorts then
+            Progress = math.max(0, Progress - 50)
+        end
+
+        if Progress ~= oldProgress then
+            payload:setTranslationTarget(StartPosition + Vector.new(Progress, 0, 0))
+            payload:setIsTranslating(true)
+        else
+            payload:setIsTranslating(false)
+        end
+
+        if Progress >= RouteLength then
+            roundLive = false
+            payload:setIsTranslating(false)
+            timer:pauseTimer()
+            Gamemode:stopGame()
+            print("Payload Escort: escort team reached the destination")
+        end
+    end
+
+    contestZone.onOverlapByPlayerServer.Listen(function(playerIndex: number)
+        Occupants[playerIndex] = true
+    end)
+    contestZone.onOverlapEndByPlayerServer.Listen(function(playerIndex: number)
+        Occupants[playerIndex] = nil
+    end)
+
+    timer.onCountdownEnd.Listen(function()
+        roundLive = true
+        Gamemode:startGame()
+        print("Payload Escort is live")
+    end)
+    timer.onTimerStopped.Listen(function()
+        if roundLive then
+            roundLive = false
+            Gamemode:stopGame()
+            print("Payload Escort time limit reached at", Progress, "of", RouteLength)
+        end
+    end)
+
+    LuauClock.createTimer(1.0, movePayload)
+    timer:setRoundTime(240000)
+    timer:startTimerWithCountdown(5000)
+end"""]
+    ]
+
+    for name, description, setup, code in modes:
+        if not code.startswith("function BeginPlay()") or code.count("function BeginPlay()") != 1 or not code.rstrip().endswith("end"):
+            raise ValueError(f"Game mode {name!r} must have exactly one complete BeginPlay entry point")
+        if ":Listen(" in code:
+            raise ValueError(f"Game mode {name!r} uses the wrong event subscription form")
+
+    mode_payload = json.dumps(modes, ensure_ascii=False).replace("</", "<\\/")
+
+    mode_anchor = "    const gameModes = "
+    cursor = 0
+    replaced_modes = 0
+    while True:
+        mode_start = html.find(mode_anchor, cursor)
+        if mode_start < 0:
+            break
+        array_start = mode_start + len(mode_anchor)
+        if array_start >= len(html) or html[array_start] != "[":
+            raise ValueError("Game Modes data is not a JSON array")
+        depth = 0
+        quoted = False
+        escaped = False
+        array_end = -1
+        for index in range(array_start, len(html)):
+            char = html[index]
+            if quoted:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    quoted = False
+                continue
+            if char == '"':
+                quoted = True
+            elif char == "[":
+                depth += 1
+            elif char == "]":
+                depth -= 1
+                if depth == 0:
+                    array_end = index + 1
+                    break
+        if array_end < 0 or not html.startswith(";", array_end):
+            raise ValueError("Could not safely replace the existing Game Modes data")
+        replacement = mode_anchor + mode_payload
+        html = html[:mode_start] + replacement + html[array_end:]
+        cursor = mode_start + len(replacement)
+        replaced_modes += 1
+    if replaced_modes != 2:
+        raise ValueError(f"Expected two embedded Game Modes lists, replaced {replaced_modes}")
+
+    runtime_js = """    /* RT XFJP_LE_SCRIPTS_105 */
+    leScripts.forEach(script=>{
+      if(Array.isArray(script)&&typeof script[4]==="string")
+        script[4]=script[4].replace(/:Listen\\\\(/g,".Listen(");
+    });
+    gameModes.forEach(mode=>{
+      if(typeof mode[3]==="string")
+        mode[3]=mode[3].replace(/:Listen\\\\(/g,".Listen(");
+    });
+"""
+    show_anchor = "    function show(){"
+    if html.count(show_anchor) != 2:
+        raise ValueError("Could not find both embedded Level Editor render entry points")
+    html = html.replace(show_anchor, runtime_js + show_anchor)
+    if html.count(marker) != 2:
+        raise ValueError("Lifecycle correction was not applied to both Level Editor views")
+    if legacy_wrapper in html or "leScripts.forEach(s=>" in html:
+        raise ValueError("A blanket BeginPlay wrapper remains in the script library")
+    return html.encode("utf-8")
 
 def main():
     original = ARCHIVE.read_bytes()
@@ -1410,25 +1855,13 @@ def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     if str(manifest.get("version", "")) not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected update.json version 3.3.0 or {VERSION}, found {manifest.get('version')!r}")
-    notes = str(manifest.get("notes", manifest.get("changelog", ""))).strip()
-    notes = "\n".join(line for line in notes.splitlines() if "Custom Control Centre name:" not in line and "Quick Tools:" not in line)
-    release_notes = [
-        "• Top bar: restored desktop utilities, including App Hub, update and backup controls",
-        "• Command palette (Ctrl+K): search notes and launch tools from one place",
-        "• Templates: meeting, journal, project plan, task list and idea",
-        "• Tags: add comma-separated tags and include them in note search",
-        "• Note tools: safe duplicate and individual Markdown export",
-        "• Writing statistics and clearer local auto-save status",
-        "• Orion Control Centre: redesigned fleet overview and station browser",
-        "• Player lookup and consolidated role management",
-        "• Station tools grouped into one navigation area",
-        "• Private GitHub updater: fine-grained read-only token saved locally; manifest now reports the actual app version",
-        "• Live fleet player counts refresh automatically every 15 seconds",
-        "• Dashboard expansion: fleet analytics, session activity history and saved favourite stations",
-    ]
-    for release_note in release_notes:
-        if release_note not in notes:
-            notes = (notes + "\n" if notes else "") + release_note
+    notes = "\n".join([
+        "Version 1.0.5: corrected the Level Editor script lifecycle. Reusable snippets stay unwrapped; each complete Game Mode has one BeginPlay entry point with its local state, helpers and event listeners inside it.",
+        "The 80-example searchable LE Scripts library remains available across 12 categories, including physical doors, lifts, platforms, hazards, triggers and teleporter examples.",
+        "Added seven complete Game Modes: Checkpoint Rally, Hill Control, Button Rush, Survival Gauntlet, Switch Puzzle Escape, Disc Goal Match and Payload Escort.",
+        "Corrected event subscriptions to the documented .Listen(callback) form and aligned the examples with the generated Orion Drift Luau API declarations.",
+        "Preserves Notes, Dashboard, local Workspace, API reference, snippets, updater and existing app data. Level objects and component references still need to be assigned and tested in Orion Drift."
+    ])
     manifest["version"] = MANIFEST_VERSION
     manifest["appVersion"] = VERSION
     manifest["notes"] = notes
@@ -1455,7 +1888,7 @@ def main():
         raise ValueError("Level Editor did not survive archive rebuild")
     if b"RTXFJP_LEVEL_EDITOR_LIBRARY_311" not in checked["resources/index.html"] or b"drawLibrary" not in checked["resources/index.html"] or b"libraryCategory" not in checked["resources/index.html"]:
         raise ValueError("Level Editor searchable script library did not survive archive rebuild")
-    if b"RTXFJP_LE_SCRIPTS_102" not in checked["resources/index.html"] or b"RTXFJP_LE_SCRIPTS_104" not in checked["resources/index.html"] or b"RTXFJP_LE_SCRIPTS_105" not in checked["resources/index.html"] or b'data-le="game-modes"' not in checked["resources/index.html"] or b"function BeginPlay()" not in checked["resources/index.html"] or b"leScripts.forEach(s=>" in checked["resources/index.html"] or b'data-le="le-scripts"' not in checked["resources/index.html"] or checked["resources/index.html"].count(b"yourGameTimeComponent") < 3:
+    if b"RTXFJP_LE_SCRIPTS_102" not in checked["resources/index.html"] or b"RTXFJP_LE_SCRIPTS_104" not in checked["resources/index.html"] or checked["resources/index.html"].count(b"RTXFJP_LE_SCRIPTS_105") != 2 or b'data-le="game-modes"' not in checked["resources/index.html"] or b"function BeginPlay()" not in checked["resources/index.html"] or b"leScripts.forEach(s=>" in checked["resources/index.html"] or b'data-le="le-scripts"' not in checked["resources/index.html"] or checked["resources/index.html"].count(b"yourGameTimeComponent") < 3:
         raise ValueError("Dedicated LE Scripts section did not survive archive rebuild")
     if b"RTXFJP_PRIVATE_UPDATER_360" not in checked["resources/index.html"]:
         raise ValueError("Private GitHub updater did not survive archive rebuild")
