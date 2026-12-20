@@ -562,18 +562,16 @@ def upgrade_dashboard_extras(html_bytes: bytes) -> bytes:
       try{localStorage.setItem("rtxfjp_odc_snapshot",JSON.stringify(previous));localStorage.setItem("rtxfjp_odc_activity",JSON.stringify(events.slice(-250)));}catch(e){}
       const page=$("#odcExtraBodyActivity");if(page&&!$("#odcExtraActivity").hidden)renderExtra("activity");
     }
-    const stationRows=$("#odcStationRows");if(stationRows)stationRows.addEventListener("click",e=>{const tr=e.target.closest("tr"),button=tr&&tr.querySelector("[data-odc-select]");if(!button)return;const id=button.dataset.odcSelect;let fav=[];try{fav=JSON.parse(localStorage.getItem("rtxfjp_odc_favourites")||"[]");}catch(e){}if(!fav.includes(id)){fav.push(id);try{localStorage.setItem("rtxfjp_odc_favourites",JSON.stringify(fav));}catch(e){}}});
+    const stationRows=$("#odcStationRows");
     root.addEventListener("click",e=>{const star=e.target.closest("[data-odc-star]");if(!star)return;let fav=[];try{fav=JSON.parse(localStorage.getItem("rtxfjp_odc_favourites")||"[]");}catch(err){}const id=star.dataset.odcStar;fav=fav.includes(id)?fav.filter(x=>x!==id):fav.concat(id);try{localStorage.setItem("rtxfjp_odc_favourites",JSON.stringify(fav));}catch(err){}renderExtra("favourites");});
-    const originalRender=window.renderControlCentre;
     const obs=new MutationObserver(()=>{if($("#odcExtraFavourites")&&!$("#odcExtraFavourites").hidden)renderExtra("favourites");});
     if(stationRows)obs.observe(stationRows,{childList:true});
     window.odcRecordSnapshot=recordSnapshot;recordSnapshot();
-    const originalRefresh=window.refreshLiveFleet;
     setInterval(recordSnapshot,15000);
     function addStarButtons(){const body=$("#odcStationRows");if(!body)return;body.querySelectorAll("tr").forEach(tr=>{const btn=tr.querySelector("[data-odc-select]");if(!btn||tr.querySelector("[data-odc-star]"))return;const id=btn.dataset.odcSelect;const star=make("button","odc-toggle","☆");star.type="button";star.dataset.odcStar=id;star.title="Toggle favourite";const cell=make("td","");cell.append(star);tr.append(cell);});}
     if(stationRows)new MutationObserver(addStarButtons).observe(stationRows,{childList:true});
     addStarButtons();
-    root.querySelectorAll("[data-odc-route]").forEach(btn=>{const old=btn.onclick;btn.addEventListener("click",()=>{root.querySelectorAll("[data-extra-route]").forEach(x=>x.classList.remove("active"));});});
+    root.querySelectorAll("[data-odc-route]").forEach(btn=>btn.addEventListener("click",()=>root.querySelectorAll("[data-extra-route]").forEach(x=>x.classList.remove("active"))));
   }
 """
     html = html.replace(anchor, extra + "\n" + anchor + "\n  initDashboardExtras();", 1)
