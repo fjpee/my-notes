@@ -2,7 +2,7 @@
 
 A personal Windows desktop app built around notes, organisation and small everyday utilities. This repository holds the app's Neutralino resources archive and the metadata used by its in-app updater.
 
-**Current version: 3.4.0**
+**Current version: 3.5.0**
 
 This is a personal-use project, not a public software release.
 
@@ -13,7 +13,20 @@ This is a personal-use project, not a public software release.
 - **Appearance:** Neon, Cyber, Terminal, Ocean, Soft and OLED themes, with Standard, Top bar, Editor focus and Board layouts.
 - **Desktop utilities:** App Hub, update controls, and backup export/import.
 - **Other tools:** Roles quick-add for Player and Staff, plus Scraprun Next course and Random actions.
-- **Personal dashboard:** Creator Events / Orion Drift tools included in the app.
+- **Orion Control Centre:** live fleet overview, station browser, player lookup, role management, and quick access to station controls.
+
+## Version 3.5.0
+
+The Orion Control Centre update gives the existing Creator Events tools a simpler, fleet-first layout:
+
+- **Fleet overview:** online/offline station totals and current player counts.
+- **Station browser:** search stations, filter online/offline, inspect region/build/player information, and select an online station to edit its configuration.
+- **Player lookup:** find fleet players and send a result into role management.
+- **Role management:** retain the existing single-player and bulk grant/revoke tools.
+- **Station tools:** group host status, whitelist controls, weekly structures, Scraprun, saved strings, organizer strings, rotation, and raw station JSON in one place.
+- **Credential handling:** Orion API keys are held in memory for the current app session and are not written to browser local storage. Re-enter the key after restarting the app.
+
+The screenshots also show Events, Server Events, and Moderation pages. Those sections are not yet connected in this build because the repository does not contain verified API routes for those operations; the app does not fake those results or actions.
 
 ## Version 3.4.0
 
