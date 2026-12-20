@@ -1,4 +1,4 @@
 {
-  "version": "3.0.0",
-  "notes": "• BIG update: tabbed Creator Events dashboard\n• Roles: type any name → Player / Event Staff (no roster required)\n• Saved Strings: paste \"key\": \"value\" → click anytime to apply\n• String Admins: save Organizer lists and apply in one click\n• Weekly / Scraprun with auto-remove timers\n• Random weekly / random scraprun\n• Rotate weeklies from week 1 upward (or scrapruns) on a timer\n• Station-only JSON + full key DELETE\n• Target server always in the top bar"
+  "version": "3.1.0",
+  "notes": "• Saved Strings & String Admins: Remove button deletes the key from station JSON completely\n• ✕ still only deletes the saved button on your PC\n• Fixed white-on-white text on server names, dropdowns, and inputs"
 }
