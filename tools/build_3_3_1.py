@@ -2,7 +2,10 @@
 """Build the 3.4.0 personal productivity upgrade for RTXFjp Utilities."""
 import hashlib
 import json
+import re
 import struct
+import subprocess
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -294,6 +297,17 @@ def upgrade_html(html_bytes: bytes) -> bytes:
     return html.encode("utf-8")
 
 
+def validate_inline_js(html_bytes: bytes):
+    html = html_bytes.decode('utf-8')
+    scripts = re.findall(r'<script\\b[^>]*>(.*?)</script\\s*>', html, flags=re.IGNORECASE | re.DOTALL)
+    with tempfile.TemporaryDirectory(prefix='rtxfjp-js-check-') as tmp:
+        for index, source in enumerate(scripts):
+            path = Path(tmp) / ('inline-%02d.js' % index)
+            path.write_text(source, encoding='utf-8')
+            result = subprocess.run(['node', '--check', str(path)], capture_output=True, text=True)
+            if result.returncode:
+                raise ValueError('JavaScript syntax check failed in inline script %d:\\n%s' % (index + 1, result.stderr))
+
 def main():
     original = ARCHIVE.read_bytes()
     metadata, files = unpack_archive(original)
@@ -354,6 +368,7 @@ def main():
         raise ValueError("Embedded application version did not update")
     if b"RTXFJP_PERSONAL_UPGRADE_340" not in checked["resources/index.html"]:
         raise ValueError("Personal features did not survive archive rebuild")
+    validate_inline_js(checked["resources/index.html"])
     for path, entry, content in check_files:
         if hashlib.sha256(content).hexdigest() != entry["integrity"]["hash"]:
             raise ValueError(f"Integrity verification failed for {path}")
