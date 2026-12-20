@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the 3.6.0 private-repository updater upgrade."""
+"""Build the 1.0.0 private-repository app release."""
 import hashlib
 import json
 import re
@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
-VERSION = "3.10.0"
+VERSION = "1.0.0"
 
 OLD_RULE = (
     b".app.struct-stacked .side .nav,.app.struct-stacked .side .sec,"
@@ -494,7 +494,8 @@ def upgrade_private_updater(html_bytes: bytes) -> bytes:
         if (!m || !m.version) throw new Error("update.json looks wrong.");
         lastVersion = String(m.version);
         lastNotes = String(m.notes || m.changelog || "").trim();
-        if (cmp(lastVersion, cur()) > 0) emit({ type:"available", version:lastVersion, notes:lastNotes });
+        const resetFromLegacyVersion = lastVersion === "1.0.0" && cmp(cur(), "3.10.0") >= 0;
+        if (cmp(lastVersion, cur()) > 0 || resetFromLegacyVersion) emit({ type:"available", version:lastVersion, notes:lastNotes });
         else emit({ type:"none", version:lastVersion, notes:lastNotes });
       } catch(e){ emit({ type:"error", message:String((e && e.message) || "Couldn't reach GitHub. Check your internet and token.").slice(0,240) }); }
     }

@@ -47,7 +47,7 @@ jobs:
           import json
           from pathlib import Path
           manifest = json.loads(Path("update.json").read_text(encoding="utf-8"))
-          assert manifest.get("version") == "3.10.0", manifest
+          assert manifest.get("version") == "1.0.0", manifest
           assert manifest.get("notes"), "Release notes are missing"
           archive = Path("resources.neu")
           assert archive.is_file() and archive.stat().st_size > 0
