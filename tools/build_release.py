@@ -421,9 +421,11 @@ def upgrade_private_updater(html_bytes: bytes) -> bytes:
         legacy_check = """        const resetFromLegacyVersion = lastVersion === "1.0.0" && cmp(cur(), "3.10.0") >= 0;
         if (cmp(lastVersion, cur()) > 0 || resetFromLegacyVersion) emit({ type:"available", version:lastVersion, notes:lastNotes });
         else emit({ type:"none", version:lastVersion, notes:lastNotes });"""
-        check_new = """        const resetFromLegacyVersion = lastVersion === "1.0.0" && cmp(cur(), "3.10.0") >= 0;
-        const bootstrapBridgeAlreadyInstalled = lastVersion === "3.10.1" && cmp(cur(), "1.0.0") === 0;
-        if ((cmp(lastVersion, cur()) > 0 && !bootstrapBridgeAlreadyInstalled) || resetFromLegacyVersion) emit({ type:"available", version:lastVersion, notes:lastNotes });
+        check_new = """        const manifestVersion = String(m.version);
+        const appVersion = String(m.appVersion || m.version);
+        lastVersion = appVersion;
+        const resetFromLegacyVersion = manifestVersion === "3.10.1" && cmp(cur(), "3.10.0") >= 0;
+        if (cmp(appVersion, cur()) > 0 || resetFromLegacyVersion) emit({ type:"available", version:lastVersion, notes:lastNotes });
         else emit({ type:"none", version:lastVersion, notes:lastNotes });"""
         if html.count(check_old) == 1:
             html = html.replace(check_old, check_new, 1)
@@ -458,9 +460,12 @@ def upgrade_private_updater(html_bytes: bytes) -> bytes:
         if (!r.ok) throw new Error("Couldn't find update.json in that repo (is it public?)");
         const m = await r.json();
         if (!m || !m.version) throw new Error("update.json looks wrong.");
-        lastVersion = String(m.version);
+        const manifestVersion = String(m.version);
+        const appVersion = String(m.appVersion || m.version);
+        lastVersion = appVersion;
         lastNotes = String(m.notes || m.changelog || "").trim();
-        if (cmp(lastVersion, cur()) > 0) {
+        const resetFromLegacyVersion = manifestVersion === "3.10.1" && cmp(cur(), "3.10.0") >= 0;
+        if (cmp(appVersion, cur()) > 0 || resetFromLegacyVersion) {
           emit({ type:"available", version:lastVersion, notes:lastNotes });
         } else {
           emit({ type:"none", version:lastVersion, notes:lastNotes });
@@ -1160,7 +1165,7 @@ def main():
         "• Orion Control Centre: redesigned fleet overview and station browser",
         "• Player lookup and consolidated role management",
         "• Station tools grouped into one navigation area",
-        "• Private GitHub updater: fine-grained read-only token held in memory for this session only",
+        "• Private GitHub updater: fine-grained read-only token saved locally; compatibility manifest separates appVersion from legacy bridge version",
         "• Live fleet player counts refresh automatically every 15 seconds",
         "• Dashboard expansion: fleet analytics, session activity history and saved favourite stations",
     ]
@@ -1168,6 +1173,7 @@ def main():
         if release_note not in notes:
             notes = (notes + "\n" if notes else "") + release_note
     manifest["version"] = MANIFEST_VERSION
+    manifest["appVersion"] = VERSION
     manifest["notes"] = notes
     MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
