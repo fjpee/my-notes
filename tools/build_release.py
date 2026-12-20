@@ -634,7 +634,7 @@ def upgrade_level_editor(html_bytes: bytes, api_source: str, definitions: dict) 
     if html.count(anchor) != 1:
         raise ValueError("Could not locate dashboard extras for Level Editor insertion")
     extra = r"""
-  /* RT XFJP_LEVEL_EDITOR_LIBRARY_311 */
+  /* RTXFJP_LEVEL_EDITOR_LIBRARY_311 */
   function initLevelEditor(){
     const root=$("#odControlCentre");if(!root||root.dataset.levelEditor)return;root.dataset.levelEditor="1";
     const nav=root.querySelector(".odc-nav"),content=root.querySelector(".odc-content");if(!nav||!content)return;
