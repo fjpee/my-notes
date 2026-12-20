@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
-VERSION = "3.8.0"
+VERSION = "3.9.0"
 
 OLD_RULE = (
     b".app.struct-stacked .side .nav,.app.struct-stacked .side .sec,"
@@ -577,6 +577,78 @@ def upgrade_dashboard_extras(html_bytes: bytes) -> bytes:
     html = html.replace(anchor, extra + "\n" + anchor + "\n  initDashboardExtras();", 1)
     return html.encode("utf-8")
 
+
+def upgrade_level_editor(html_bytes: bytes, api_source: str, definitions: dict) -> bytes:
+    html = html_bytes.decode("utf-8")
+    marker = "RTXFJP_LEVEL_EDITOR_390"
+    if marker in html:
+        return html_bytes
+    api_json = json.dumps(api_source, ensure_ascii=False).replace("</", "<\\/")
+    defs_json = json.dumps(definitions, ensure_ascii=False).replace("</", "<\\/")
+    anchor = "  initDashboardExtras();"
+    if html.count(anchor) != 1:
+        raise ValueError("Could not locate dashboard extras for Level Editor insertion")
+    extra = r"""
+  /* RT XFJP_LEVEL_EDITOR_390 */
+  function initLevelEditor(){
+    const root=$("#odControlCentre");if(!root||root.dataset.levelEditor)return;root.dataset.levelEditor="1";
+    const nav=root.querySelector(".odc-nav"),content=root.querySelector(".odc-content");if(!nav||!content)return;
+    const source=__API__,defs=__DEFS__;
+    const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+    const btn=(text,fn)=>{const b=el("button","odc-toggle",text);b.type="button";b.addEventListener("click",fn);return b;};
+    const navBtn=el("button","","");navBtn.type="button";navBtn.dataset.extraRoute="level-editor";navBtn.innerHTML='<span class="odc-nav-icon">⌘</span>Level Editor';nav.insertBefore(navBtn,nav.querySelector(".odc-nav-foot"));
+    const page=el("section","odc-view");page.id="odcLevelEditor";page.hidden=true;content.append(page);
+    page.innerHTML='<div class="odc-page-head"><div><h2>Level Editor</h2><p>Luau scripting tools and a searchable Orion Drift API reference.</p></div></div><div class="odc-tools-nav" id="odleTabs"><button class="active" data-le="workspace">Workspace</button><button data-le="api">API reference</button><button data-le="snippets">Snippets</button><button data-le="guide">Getting started</button></div><div id="odleBody"></div>';
+    const body=$("#odleBody"),tabs=$("#odleTabs");let active="workspace";
+    const templates=[
+      ["Blank script","-- Orion Drift Luau script\n\n"],
+      ["Timer","-- Repeating timer (documented LuauClock API)\nlocal timerId = LuauClock.createTimer(1.0, function()\n    print(\"Timer tick\")\nend)\n"],
+      ["Network check","-- Check execution context before network-sensitive work\nif LuauNetwork.hasWorldAuthority() then\n    print(\"Running with world authority\")\nelseif LuauNetwork.isClient() then\n    print(\"Running on a client\")\nend\n"],
+      ["Vector basics","-- X = forward, Y = right, Z = up\nlocal direction = Vector.new(1, 0, 0)\nlocal offset = Vector.new(0, 2, 1)\nlocal target = direction + offset\nprint(\"Target:\", target)\nprint(\"Distance:\", target:length())\n"],
+      ["Server guard","-- Guard logic that must only run with world authority\nlocal function runServerAction()\n    if not LuauNetwork.hasWorldAuthority() then return end\n    print(\"Server-authoritative action\")\nend\n\nrunServerAction()\n"]
+    ];
+    function show(){root.querySelectorAll(".odc-view").forEach(v=>v.hidden=true);root.querySelectorAll("[data-odc-route],[data-extra-route]").forEach(b=>b.classList.toggle("active",b===navBtn));page.hidden=false;render();}
+    function render(){
+      body.innerHTML="";
+      if(active==="workspace"){
+        const card=el("div","odc-card"),row=el("div","odc-actions"),name=el("input","odc-control"),pick=el("select","odc-control"),code=el("textarea","odc-control");
+        name.placeholder="Script name";name.value=localStorage.getItem("rtxfjp_le_name")||"My Orion script";
+        templates.forEach((t,i)=>{const o=el("option","",t[0]);o.value=i;pick.append(o);});
+        code.style.cssText="display:block;width:100%;min-height:390px;margin-top:12px;box-sizing:border-box;font:12px/1.6 ui-monospace,Consolas,monospace;white-space:pre;tab-size:4";
+        code.value=localStorage.getItem("rtxfjp_le_code")||templates[0][1];code.spellcheck=false;
+        const status=el("div","odc-muted","Draft stored locally in this app");
+        row.append(name,pick,btn("Load template",()=>{code.value=templates[Number(pick.value)][1];status.textContent="Template loaded · save when ready";}),btn("Save",()=>{try{localStorage.setItem("rtxfjp_le_name",name.value);localStorage.setItem("rtxfjp_le_code",code.value);status.textContent="Saved locally · "+new Date().toLocaleTimeString();}catch(e){status.textContent="Could not save local draft.";}}),btn("Copy",()=>{code.select();try{document.execCommand("copy");status.textContent="Copied (or use Ctrl+C).";}catch(e){status.textContent="Select the code and press Ctrl+C.";}}),btn("Export .lua",()=>{const blob=new Blob([code.value],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=el("a","");a.href=url;a.download=(name.value||"orion-script").replace(/[^a-z0-9_-]+/gi,"-")+".lua";a.click();URL.revokeObjectURL(url);}));
+        card.append(row,code,status);body.append(card);code.addEventListener("input",()=>status.textContent="Unsaved changes");
+      }else if(active==="api"){
+        const search=el("input","odc-control"),meta=el("div","odc-muted","Search generated Luau declarations and definitions.json documentation."),results=el("div","");
+        search.type="search";search.placeholder="Search API types, methods, properties…";search.style.cssText="width:100%;max-width:620px;margin-bottom:10px";
+        function run(){
+          const q=search.value.trim().toLowerCase();results.innerHTML="";if(!q){results.append(el("div","odc-empty","Enter a search term to explore the API."));return;}
+          const entries=Object.entries(defs).filter(([k,v])=>(k+" "+(v.documentation||"")).toLowerCase().includes(q)).slice(0,60);
+          entries.forEach(([k,v])=>{const c=el("div","odc-card");c.style.marginTop="8px";c.append(el("b","",k));if(v.documentation)c.append(el("p","odc-muted",v.documentation));c.append(btn("Copy name",()=>{search.value=k;search.select();try{document.execCommand("copy");}catch(e){}}));results.append(c);});
+          const lines=source.split("\n"),hits=[];for(let i=0;i<lines.length;i++)if(lines[i].toLowerCase().includes(q)){let a=i;while(a>0&&!/^declare extern type /.test(lines[a])&&i-a<10)a--;let z=i;while(z<lines.length-1&&!/^end$/.test(lines[z])&&z-i<16)z++;hits.push(lines.slice(a,z+1).join("\n"));}
+          [...new Set(hits)].slice(0,25).forEach(block=>{const pre=el("pre","odc-card",block);pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,monospace;margin-top:8px;color:#dce1ef";results.append(btn("Copy declaration",()=>{const t=el("textarea","");t.value=block;document.body.append(t);t.select();document.execCommand("copy");t.remove();}),pre);});
+          if(!entries.length&&!hits.length)results.append(el("div","odc-empty","No matches found."));meta.textContent=entries.length+" documentation entries · "+hits.length+" declaration matches.";
+        }
+        search.addEventListener("input",run);results.append(el("div","odc-empty","Search the API to see results."));body.append(search,meta,results);
+      }else if(active==="snippets"){
+        body.append(el("p","odc-muted","Copy a focused example into your Level Editor script. Check the API reference for exact signatures."));
+        templates.slice(1).forEach(t=>{const c=el("div","odc-card");c.style.marginTop="9px";c.append(el("h3","",t[0]));const pre=el("pre","",t[1]);pre.style.cssText="white-space:pre-wrap;font:11px/1.5 ui-monospace,monospace;color:#dce1ef";c.append(pre,btn("Copy snippet",()=>{const x=el("textarea","");x.value=t[1];document.body.append(x);x.select();document.execCommand("copy");x.remove();}));body.append(c);});
+      }else{
+        const c=el("div","odc-card");
+        [["1. Create a script","Add or select a Luau script component in the Orion Drift Level Editor."],["2. Explore the API","Search generated declarations for types and signatures; definitions.json supplies property and function documentation."],["3. Check authority","Use LuauNetwork helpers to distinguish server authority and client execution before network-sensitive work."],["4. Test carefully","Start small, inspect editor logs and test with multiple players before relying on replication."],["5. Back up your work","Export .lua drafts and keep copies outside this app."]].forEach(([h,p])=>c.append(el("h3","",h),el("p","odc-muted",p)));
+        c.append(el("p","odc-muted","This is a companion drafting/reference tool. It does not connect to the live Level Editor, upload scripts into a level, or execute code in VR."));body.append(c);
+      }
+    }
+    tabs.addEventListener("click",e=>{const b=e.target.closest("[data-le]");if(!b)return;active=b.dataset.le;tabs.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();});
+    navBtn.addEventListener("click",show);render();
+  }
+  initLevelEditor();
+""".replace("__API__",api_json).replace("__DEFS__",defs_json).replace("RT XFJP_LEVEL_EDITOR_390","RTXFJP_LEVEL_EDITOR_390");
+    html = html.replace(anchor, anchor + "\n" + extra, 1)
+    return html.encode("utf-8")
+
+
 def main():
     original = ARCHIVE.read_bytes()
     metadata, files = unpack_archive(original)
@@ -602,6 +674,9 @@ def main():
     patched_html = upgrade_orion_dashboard(patched_html)
     patched_html = upgrade_private_updater(patched_html)
     patched_html = upgrade_dashboard_extras(patched_html)
+    api_source = (ROOT / "_autogenerated.d.lua").read_text(encoding="utf-8")
+    api_definitions = json.loads((ROOT / "definitions.json").read_text(encoding="utf-8"))
+    patched_html = upgrade_level_editor(patched_html, api_source, api_definitions)
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -647,6 +722,10 @@ def main():
         raise ValueError("Embedded application version did not update")
     if b"RTXFJP_DASHBOARD_EXTRAS_380" not in checked["resources/index.html"]:
         raise ValueError("Dashboard extras did not survive archive rebuild")
+    if b"RTXFJP_LEVEL_EDITOR_390" not in checked["resources/index.html"]:
+        raise ValueError("Level Editor did not survive archive rebuild")
+    if b"LuauClock.createTimer" not in checked["resources/index.html"]:
+        raise ValueError("Level Editor templates did not survive archive rebuild")
     if b"RTXFJP_PRIVATE_UPDATER_360" not in checked["resources/index.html"]:
         raise ValueError("Private GitHub updater did not survive archive rebuild")
     if b"RTXFJP_LIVE_FLEET_REFRESH_371" not in checked["resources/index.html"]:
