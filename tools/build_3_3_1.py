@@ -274,12 +274,10 @@ def upgrade_html(html_bytes: bytes) -> bytes:
          '    const n = { id:uid(), title:"", body:"", folder:f, pinned:view.folder==="pinned", tags:[], items:[], attachments:[], created:now, updated:now };'),
         ('    if (t.id === "edTitle") n.title = t.value;',
          '    if (t.id === "edTitle"){ n.title = t.value; updateWordCount(); }'),
-        ('      try { localStorage.setItem(KEY, json); } catch(e){}',
+        ('    try { localStorage.setItem(KEY, json); } catch(e){}',
          '      try { localStorage.setItem(KEY, json); setSaveStatus("Saved · " + new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})); } catch(e){ setSaveStatus("Save failed · storage full?"); }'),
         ('  function scheduleSave(){ clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 250); }',
          '  function scheduleSave(){ setSaveStatus("Unsaved changes"); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 250); }'),
-        ('<select id="edFolder" class="sel">\'+opts+\'</select><span class="sp"></span><span class="muted" id="edDate"></span>\'+',
-         '<select id="edFolder" class="sel">\'+opts+\'</select><span class="sp"></span><span class="muted" id="edDate"></span><span class="muted" id="saveState"></span>\'+')
     ]
     for old_text, new_text in replacements:
         if html.count(old_text) != 1:
