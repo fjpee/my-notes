@@ -6,6 +6,10 @@ A personal Windows desktop app for notes, organisation and everyday utilities. T
 
 This is a personal-use project, not a public software release.
 
+## Level Editor script library
+
+The standalone Orion Drift Level Editor workspace includes a searchable script library with category filtering and one-click loading into the Luau editor. Examples are based on the repository's generated Luau declarations and API documentation; replace placeholder object references with objects from your level and test in Orion Drift. The companion does not upload or execute scripts in-game.
+
 ## What's included
 
 - **Notes and organisation:** create and edit notes, organise them with folders, pin important notes, use checklists and keep attachments with notes.
