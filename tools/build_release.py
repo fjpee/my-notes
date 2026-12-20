@@ -346,7 +346,7 @@ def upgrade_orion_dashboard(html_bytes: bytes) -> bytes:
   function refreshLiveFleet(){
     if(odcLiveRefreshBusy||!getKey())return;
     odcLiveRefreshBusy=true;
-    Promise.resolve(refreshStations())
+    Promise.resolve().then(()=>refreshStations())
       .catch(err=>{if(typeof setStatus==="function")setStatus(String(err&&err.message||"Live fleet refresh failed"));})
       .finally(()=>{odcLiveRefreshBusy=false;});
   }
@@ -501,104 +501,83 @@ def upgrade_private_updater(html_bytes: bytes) -> bytes:
     html = html.replace(old, new, 1)
     return html.encode("utf-8")
 
-def upgrade_quick_tools(html_bytes: bytes) -> bytes:
+
+def upgrade_dashboard_extras(html_bytes: bytes) -> bytes:
     html = html_bytes.decode("utf-8")
-    marker = "RTXFJP_QUICKTOOLS_380"
+    marker = "RTXFJP_DASHBOARD_EXTRAS_380"
     if marker in html:
         return html_bytes
-    style = """
-/* RTXFJP_QUICKTOOLS_380 */
-#quickTools{position:fixed;inset:0;z-index:100001;background:#050711c9;backdrop-filter:blur(9px);display:none;align-items:center;justify-content:center;padding:16px}
-#quickTools.open{display:flex}
-#quickTools .qt-box{width:min(850px,100%);max-height:90vh;overflow:auto;background:var(--panel,#171b29);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 25px 90px #0009}
-#quickTools .qt-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-#quickTools .qt-head h2{font-size:18px;margin:0}#quickTools .qt-head .sp{flex:1}
-#quickTools .qt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px}
-#quickTools .qt-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--glass2);color:var(--text);text-align:left;cursor:pointer}
-#quickTools .qt-card b{display:block;font-size:13px;margin-bottom:5px}#quickTools .qt-card small{color:var(--muted);font-size:11px}
-#quickTools .qt-field{width:100%;box-sizing:border-box;margin:7px 0;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--glass2);color:var(--text)}
-#quickTools textarea.qt-field{min-height:120px}#quickTools .qt-output{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid var(--line);border-radius:9px;min-height:35px;margin:8px 0;font:12px/1.5 monospace}
-@media(max-width:560px){#quickTools{padding:5px}#quickTools .qt-box{max-height:96vh;padding:12px}}
+    anchor = "  initControlCentre();"
+    if html.count(anchor) != 1:
+        raise ValueError("Could not locate Control Centre initialisation for dashboard extras")
+    extra = r"""
+  /* RTXFJP_DASHBOARD_EXTRAS_380 — data-backed dashboard pages */
+  function initDashboardExtras(){
+    const root=$("#odControlCentre");if(!root||root.dataset.extras)return;root.dataset.extras="1";
+    const nav=root.querySelector(".odc-nav"),content=root.querySelector(".odc-content");if(!nav||!content)return;
+    const make=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
+    const pages=[
+      ["analytics","▥","Analytics","Fleet breakdown based on the latest station response."],
+      ["activity","◷","Activity","Recent status and player-count changes observed during this session."],
+      ["favourites","☆","Favourites","Keep your most-used stations close at hand."]
+    ];
+    pages.forEach(([id,ico,label,desc])=>{
+      const btn=make("button","","");btn.type="button";btn.dataset.extraRoute=id;
+      const glyph=make("span","odc-nav-icon",ico);btn.append(glyph,document.createTextNode(label));nav.insertBefore(btn,nav.querySelector(".odc-nav-foot"));
+      const page=make("section","odc-view");page.id="odcExtra"+id[0].toUpperCase()+id.slice(1);page.hidden=true;
+      const head=make("div","odc-page-head");const title=make("div","");head.append(make("h2","",label),make("p","",desc));page.append(head);
+      const card=make("div","odc-card");card.id="odcExtraBody"+id[0].toUpperCase()+id.slice(1);page.append(card);content.append(page);
+      btn.addEventListener("click",()=>showExtra(id));
+    });
+    function showExtra(id){
+      root.querySelectorAll(".odc-view").forEach(v=>v.hidden=true);
+      root.querySelectorAll("[data-odc-route],[data-extra-route]").forEach(b=>b.classList.toggle("active",b.dataset.extraRoute===id||b.dataset.odcRoute===id));
+      const page=$("#odcExtra"+id[0].toUpperCase()+id.slice(1));if(page)page.hidden=false;
+      renderExtra(id);
+    }
+    function renderExtra(id){
+      const body=$("#odcExtraBody"+id[0].toUpperCase()+id.slice(1));if(!body)return;body.innerHTML="";
+      if(id==="analytics"){
+        const stations=allStations||[],online=stations.filter(s=>!!s.online),players=online.reduce((n,s)=>n+Math.max(0,Number(s.player_count||s.players||0)),0);
+        const regions={};online.forEach(s=>{const r=String(regionLabel(s.region)||"Unknown");regions[r]=(regions[r]||0)+1;});
+        const versions={};stations.forEach(s=>{const v=String(s.version||"Unknown");versions[v]=(versions[v]||0)+1;});
+        const grid=make("div","odc-kpis");[[ "Online",online.length ],["Offline",stations.length-online.length],["Players",players],["Regions",Object.keys(regions).length]].forEach(([k,v])=>{const box=make("div","odc-kpi");box.append(make("div","odc-kpi-label",k),make("div","odc-kpi-value",String(v)));grid.append(box);});body.append(grid);
+        [[ "Stations by region",regions ],["Stations by version",versions ]].forEach(([label,obj])=>{const card=make("div","odc-card");card.style.marginTop="10px";card.append(make("h3","",label));const table=make("div","odc-muted","");Object.keys(obj).sort().forEach(k=>{const row=make("div","","");row.style.cssText="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--od-line)";row.append(make("span","",k),make("b","",String(obj[k])));table.append(row);});if(!Object.keys(obj).length)table.textContent="No station data yet.";card.append(table);body.append(card);});
+      }else if(id==="activity"){
+        let events=[];try{events=JSON.parse(localStorage.getItem("rtxfjp_odc_activity")||"[]");}catch(e){}
+        const clear=make("button","odc-toggle","Clear history");clear.type="button";clear.addEventListener("click",()=>{try{localStorage.removeItem("rtxfjp_odc_activity");}catch(e){}renderExtra("activity");});body.append(clear);
+        if(!events.length)body.append(make("div","odc-empty","Activity will appear here as station status or player counts change."));
+        events.slice().reverse().slice(0,100).forEach(ev=>{const row=make("div","","");row.style.cssText="padding:10px 2px;border-bottom:1px solid var(--od-line)";row.append(make("b","",ev.name||"Station"),make("div","odc-muted",ev.detail+" · "+new Date(ev.at).toLocaleString()));body.append(row);});
+      }else{
+        let fav=[];try{fav=JSON.parse(localStorage.getItem("rtxfjp_odc_favourites")||"[]");}catch(e){}
+        const rows=(allStations||[]).filter(s=>fav.includes(String(s.station_id)));
+        rows.forEach(s=>{const row=make("div","","");row.style.cssText="display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--od-line)";row.append(make("b","",s.station_name||"Unnamed station"),make("span","odc-muted",(s.online?"Online":"Offline")+" · "+Number(s.player_count||s.players||0)+" players"));body.append(row);});
+        if(!rows.length)body.append(make("div","odc-empty","No favourites yet. Open Stations and press ☆ on a station to save it."));
+      }
+    }
+    function recordSnapshot(){
+      const now=Date.now();let previous={};let events=[];
+      try{previous=JSON.parse(localStorage.getItem("rtxfjp_odc_snapshot")||"{}");events=JSON.parse(localStorage.getItem("rtxfjp_odc_activity")||"[]");}catch(e){}
+      (allStations||[]).forEach(s=>{const id=String(s.station_id||"");if(!id)return;const current={online:!!s.online,players:Number(s.player_count||s.players||0),name:String(s.station_name||"Station")};const old=previous[id];if(old&&(old.online!==current.online||old.players!==current.players)){events.push({name:current.name,detail:old.online!==current.online?(current.online?"came online":"went offline"):"player count changed from "+old.players+" to "+current.players,at:now});}previous[id]=current;});
+      try{localStorage.setItem("rtxfjp_odc_snapshot",JSON.stringify(previous));localStorage.setItem("rtxfjp_odc_activity",JSON.stringify(events.slice(-250)));}catch(e){}
+      const page=$("#odcExtraBodyActivity");if(page&&!$("#odcExtraActivity").hidden)renderExtra("activity");
+    }
+    const stationRows=$("#odcStationRows");if(stationRows)stationRows.addEventListener("click",e=>{const tr=e.target.closest("tr"),button=tr&&tr.querySelector("[data-odc-select]");if(!button)return;const id=button.dataset.odcSelect;let fav=[];try{fav=JSON.parse(localStorage.getItem("rtxfjp_odc_favourites")||"[]");}catch(e){}if(!fav.includes(id)){fav.push(id);try{localStorage.setItem("rtxfjp_odc_favourites",JSON.stringify(fav));}catch(e){}}});
+    root.addEventListener("click",e=>{const star=e.target.closest("[data-odc-star]");if(!star)return;let fav=[];try{fav=JSON.parse(localStorage.getItem("rtxfjp_odc_favourites")||"[]");}catch(err){}const id=star.dataset.odcStar;fav=fav.includes(id)?fav.filter(x=>x!==id):fav.concat(id);try{localStorage.setItem("rtxfjp_odc_favourites",JSON.stringify(fav));}catch(err){}renderExtra("favourites");});
+    const originalRender=window.renderControlCentre;
+    const obs=new MutationObserver(()=>{if($("#odcExtraFavourites")&&!$("#odcExtraFavourites").hidden)renderExtra("favourites");});
+    if(stationRows)obs.observe(stationRows,{childList:true});
+    window.odcRecordSnapshot=recordSnapshot;recordSnapshot();
+    const originalRefresh=window.refreshLiveFleet;
+    setInterval(recordSnapshot,15000);
+    function addStarButtons(){const body=$("#odcStationRows");if(!body)return;body.querySelectorAll("tr").forEach(tr=>{const btn=tr.querySelector("[data-odc-select]");if(!btn||tr.querySelector("[data-odc-star]"))return;const id=btn.dataset.odcSelect;const star=make("button","odc-toggle","☆");star.type="button";star.dataset.odcStar=id;star.title="Toggle favourite";const cell=make("td","");cell.append(star);tr.append(cell);});}
+    if(stationRows)new MutationObserver(addStarButtons).observe(stationRows,{childList:true});
+    addStarButtons();
+    root.querySelectorAll("[data-odc-route]").forEach(btn=>{const old=btn.onclick;btn.addEventListener("click",()=>{root.querySelectorAll("[data-extra-route]").forEach(x=>x.classList.remove("active"));});});
+  }
 """
-    if html.count("</style>") < 1 or html.count("</body>") != 1:
-        raise ValueError("Quick Tools insertion points missing")
-    html = html.replace("</style>", style + "\\n</style>", 1)
-    button = '<button class="btn" id="quickToolsOpen" type="button">✦ Quick tools</button>'
-    if 'id="quickToolsOpen"' not in html:
-        anchor = '<button class="btn" id="appearBtn">'
-        if html.count(anchor) != 1:
-            raise ValueError("Quick Tools button anchor missing")
-        html = html.replace(anchor, button + "\\n      " + anchor, 1)
-    block = """
-<div id="quickTools" aria-hidden="true"><section class="qt-box" role="dialog" aria-modal="true" aria-label="Quick tools">
-<div class="qt-head"><h2>✦ Quick tools</h2><span class="sp"></span><button class="icon" id="quickToolsClose" type="button">✕</button></div>
-<div id="qtHome" class="qt-grid">
-<button class="qt-card" data-qt="calc"><b>Calculator</b><small>Fast arithmetic</small></button>
-<button class="qt-card" data-qt="timer"><b>Focus timer</b><small>25-minute focus and breaks</small></button>
-<button class="qt-card" data-qt="text"><b>Text toolkit</b><small>Case, word count, sort and clean</small></button>
-<button class="qt-card" data-qt="json"><b>JSON formatter</b><small>Validate, format and minify</small></button>
-<button class="qt-card" data-qt="scratch"><b>Scratchpad</b><small>Autosaved local notes</small></button>
-<button class="qt-card" data-qt="picker"><b>Random picker</b><small>Choose from a list</small></button>
-<button class="qt-card" data-qt="password"><b>Password generator</b><small>Generate locally</small></button>
-<button class="qt-card" data-qt="date"><b>Date calculator</b><small>Days between dates</small></button>
-<button class="qt-card" data-qt="units"><b>Unit converter</b><small>Length, weight and temperature</small></button>
-<button class="qt-card" data-qt="color"><b>Colour picker</b><small>Choose and copy a HEX colour</small></button>
-<button class="qt-card" data-qt="count"><b>Countdown</b><small>Days until a date</small></button>
-<button class="qt-card" data-qt="dice"><b>Dice & coin</b><small>Roll or flip</small></button>
-</div><div id="qtWork" hidden></div></section></div>
-<script>
-(function(){
-/* RTXFJP_QUICKTOOLS_380 */
-var root=document.getElementById("quickTools");if(!root||root.dataset.ready)return;root.dataset.ready="1";
-var home=document.getElementById("qtHome"),work=document.getElementById("qtWork"),tick=null,seconds=1500;
-function el(tag,attrs,txt){var n=document.createElement(tag);Object.keys(attrs||{}).forEach(function(k){n.setAttribute(k,attrs[k])});if(txt!==undefined)n.textContent=txt;return n}
-function field(id,placeholder,value,area){var n=el(area?"textarea":"input",{id:id,class:"qt-field",placeholder:placeholder});if(value!==undefined)n.value=value;return n}
-function output(){var n=document.getElementById("qtResult");return n}
-function show(id){
-home.hidden=true;work.hidden=false;work.innerHTML="";var back=el("button",{class:"btn",type:"button"},"← Tools");back.addEventListener("click",function(){work.hidden=true;home.hidden=false});work.appendChild(back);
-var titles={calc:"Calculator",timer:"Focus timer",text:"Text toolkit",json:"JSON formatter",scratch:"Scratchpad",picker:"Random picker",password:"Password generator",date:"Date calculator",units:"Unit converter",color:"Colour picker",count:"Countdown",dice:"Dice & coin"};
-work.appendChild(el("h3",{},titles[id]));var result=el("div",{class:"qt-output",id:"qtResult"},"Result appears here."); 
-if(id==="calc"){work.appendChild(field("qtA","First number",""));work.appendChild(field("qtOp","Operator (+ - * /)","+"));work.appendChild(field("qtB","Second number",""));work.appendChild(el("button",{class:"btn", "data-run":"calc"},"Calculate"));}
-if(id==="timer"){work.appendChild(el("h2",{id:"qtClock"},"25:00"));work.appendChild(el("button",{class:"btn","data-run":"start"},"Start / pause"));work.appendChild(el("button",{class:"btn","data-run":"reset"},"Reset"));}
-if(id==="text"){work.appendChild(field("qtText","Enter text","",true));["upper","lower","words","sort","unique"].forEach(function(a){work.appendChild(el("button",{class:"btn","data-run":a},a));});}
-if(id==="json"){work.appendChild(field("qtJson","Paste JSON","",true));work.appendChild(el("button",{class:"btn","data-run":"pretty"},"Format"));work.appendChild(el("button",{class:"btn","data-run":"minify"},"Minify"));}
-if(id==="scratch"){var s=field("qtScratch","Scratchpad","",true);try{s.value=localStorage.getItem("rtxfjp.quick.scratch")||""}catch(e){}s.addEventListener("input",function(){try{localStorage.setItem("rtxfjp.quick.scratch",s.value)}catch(e){}});work.appendChild(s);work.appendChild(el("small",{},"Saved on this device as you type."));}
-if(id==="picker"){work.appendChild(field("qtList","One choice per line","",true));work.appendChild(el("button",{class:"btn","data-run":"pick"},"Pick one"));}
-if(id==="password"){work.appendChild(field("qtLen","Length (8–128)","20"));work.appendChild(el("button",{class:"btn","data-run":"pass"},"Generate"));}
-if(id==="date"){work.appendChild(field("qtDateA","Start date",new Date().toISOString().slice(0,10)));work.appendChild(field("qtDateB","End date",new Date().toISOString().slice(0,10)));work.appendChild(el("button",{class:"btn","data-run":"datediff"},"Calculate days"));}
-if(id==="units"){work.appendChild(field("qtVal","Value","1"));var sel=el("select",{class:"qt-field",id:"qtUnit"});[["length","Metres to feet"],["weight","Kg to pounds"],["temp","Celsius to Fahrenheit"]].forEach(function(x){sel.appendChild(el("option",{value:x[0]},x[1]))});work.appendChild(sel);work.appendChild(el("button",{class:"btn","data-run":"convert"},"Convert"));}
-if(id==="color"){var c=el("input",{type:"color",id:"qtColor",class:"qt-field",value:"#7c5cff"});work.appendChild(c);work.appendChild(el("button",{class:"btn","data-run":"color"},"Show HEX"));}
-if(id==="count"){work.appendChild(field("qtTarget","Target date",new Date().toISOString().slice(0,10)));work.appendChild(el("button",{class:"btn","data-run":"count"},"Days remaining"));}
-if(id==="dice"){work.appendChild(el("button",{class:"btn","data-run":"dice"},"Roll d6"));work.appendChild(el("button",{class:"btn","data-run":"coin"},"Flip coin"));}
-work.appendChild(result);
-}
-function run(a){
-var r=output(),v=function(id){var n=document.getElementById(id);return n?n.value:""};
-try{
-if(a==="calc"){var x=Number(v("qtA")),y=Number(v("qtB")),op=v("qtOp");if(!Number.isFinite(x)||!Number.isFinite(y))throw Error("Enter valid numbers");if(op==="/"&&y===0)throw Error("Cannot divide by zero");if(!["+","-","*","/"].includes(op))throw Error("Use + - * or /");r.textContent=({"+":x+y,"-":x-y,"*":x*y,"/":x/y})[op]}
-if(["upper","lower","words","sort","unique"].includes(a)){var s=v("qtText"),lines=s.split(/\\r?\\n/);r.textContent=a==="upper"?s.toUpperCase():a==="lower"?s.toLowerCase():a==="words"?(s.trim().match(/\\S+/g)||[]).length+" words · "+s.length+" characters":a==="sort"?lines.sort().join("\\n"):[...new Set(lines)].join("\\n")}
-if(a==="pretty"||a==="minify"){var j=JSON.parse(v("qtJson"));r.textContent=JSON.stringify(j,null,a==="pretty"?2:0)}
-if(a==="pick"){var choices=v("qtList").split(/\\r?\\n/).map(function(s){return s.trim()}).filter(Boolean);if(!choices.length)throw Error("Add some choices");r.textContent=choices[Math.floor(Math.random()*choices.length)]}
-if(a==="pass"){var n=Math.max(8,Math.min(128,Number(v("qtLen"))||20)),chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*";var bytes=new Uint32Array(n);crypto.getRandomValues(bytes);r.textContent=Array.from(bytes,function(b){return chars[b%chars.length]}).join("")}
-if(a==="datediff"){var d1=new Date(v("qtDateA")+"T00:00:00"),d2=new Date(v("qtDateB")+"T00:00:00");if(isNaN(d1)||isNaN(d2))throw Error("Choose valid dates");r.textContent=Math.round((d2-d1)/86400000)+" days"}
-if(a==="convert"){var n=Number(v("qtVal")),u=v("qtUnit");if(!Number.isFinite(n))throw Error("Enter a number");r.textContent=u==="length"?n+" m = "+(n*3.28084).toFixed(3)+" ft":u==="weight"?n+" kg = "+(n*2.20462).toFixed(3)+" lb":n+" °C = "+(n*9/5+32).toFixed(2)+" °F"}
-if(a==="color")r.textContent=v("qtColor");
-if(a==="count"){var d=new Date(v("qtTarget")+"T00:00:00");if(isNaN(d))throw Error("Choose a valid date");r.textContent=Math.ceil((d-new Date(new Date().toDateString()))/86400000)+" days"}
-if(a==="dice")r.textContent="You rolled "+(1+Math.floor(Math.random()*6));
-if(a==="coin")r.textContent=Math.random()<.5?"Heads":"Tails";
-}catch(e){r.textContent="Error: "+e.message}
-}
-root.addEventListener("click",function(e){var b=e.target.closest("[data-qt],[data-run]");if(!b)return;if(b.dataset.qt){show(b.dataset.qt);return}var a=b.dataset.run;if(a==="start"){if(tick){clearInterval(tick);tick=null}else{tick=setInterval(function(){seconds=Math.max(0,seconds-1);var c=document.getElementById("qtClock");if(c)c.textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");if(!seconds){clearInterval(tick);tick=null}},1000)}return}if(a==="reset"){if(tick)clearInterval(tick);tick=null;seconds=1500;var c=document.getElementById("qtClock");if(c)c.textContent="25:00";return}run(a)});
-document.getElementById("quickToolsOpen").addEventListener("click",function(){root.classList.add("open");root.setAttribute("aria-hidden","false");home.hidden=false;work.hidden=true});
-document.getElementById("quickToolsClose").addEventListener("click",function(){root.classList.remove("open");root.setAttribute("aria-hidden","true");if(tick){clearInterval(tick);tick=null}});
-root.addEventListener("click",function(e){if(e.target===root){root.classList.remove("open");root.setAttribute("aria-hidden","true")}});
-document.addEventListener("keydown",function(e){if(e.key==="Escape")root.classList.remove("open")});
-})();
-</script>
-"""
-    html = html.replace("</body>", block + "\\n</body>", 1)
+    html = html.replace(anchor, extra + "\n" + anchor + "\n  initDashboardExtras();", 1)
     return html.encode("utf-8")
-
 
 def main():
     original = ARCHIVE.read_bytes()
@@ -624,11 +603,11 @@ def main():
     patched_html = upgrade_html(patched_html)
     patched_html = upgrade_orion_dashboard(patched_html)
     patched_html = upgrade_private_updater(patched_html)
-    patched_html = upgrade_quick_tools(patched_html)
+    patched_html = upgrade_dashboard_extras(patched_html)
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    if str(manifest.get("version", "")) not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", VERSION}:
+    if str(manifest.get("version", "")) not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", VERSION}:
         raise ValueError(f"Expected update.json version 3.3.0 or {VERSION}, found {manifest.get('version')!r}")
     notes = str(manifest.get("notes", manifest.get("changelog", ""))).strip()
     release_notes = [
@@ -643,7 +622,7 @@ def main():
         "• Station tools grouped into one navigation area",
         "• Private GitHub updater: fine-grained read-only token held in memory for this session only",
         "• Live fleet player counts refresh automatically every 15 seconds",
-        "• Quick Tools: calculator, focus timer, text toolkit, JSON formatter, scratchpad, random picker, password generator, date and unit converters, colour picker, countdown and dice"
+        "• Dashboard expansion: fleet analytics, session activity history and saved favourite stations",
     ]
     for release_note in release_notes:
         if release_note not in notes:
@@ -667,8 +646,8 @@ def main():
         raise ValueError("Top bar CSS fix did not survive archive rebuild")
     if json.loads(checked["neutralino.config.json"].decode("utf-8"))["version"] != VERSION:
         raise ValueError("Embedded application version did not update")
-    if b"RTXFJP_QUICKTOOLS_380" not in checked["resources/index.html"]:
-        raise ValueError("Quick Tools did not survive archive rebuild")
+    if b"RTXFJP_DASHBOARD_EXTRAS_380" not in checked["resources/index.html"]:
+        raise ValueError("Dashboard extras did not survive archive rebuild")
     if b"RTXFJP_PRIVATE_UPDATER_360" not in checked["resources/index.html"]:
         raise ValueError("Private GitHub updater did not survive archive rebuild")
     if b"RTXFJP_LIVE_FLEET_REFRESH_371" not in checked["resources/index.html"]:
