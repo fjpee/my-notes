@@ -1,4 +1,4 @@
 {
-  "version": "2.0.0",
-  "notes": "• Rebranded to RTXFjp's Utilities\n• New Dashboard tab for Orion Drift\n• Save API key locally (x-api-key)\n• Toggle Event Host role on Creator Events for RTXFjp\n• Load fleet JSON, fleet config, station list\n• Player lookup + quick links to Station Dashboard\n• Notes, App Hub, attachments, updates still included"
+  "version": "2.1.0",
+  "notes": "• Simpler Creator Events dashboard\n• Online servers only with NA / EU / OCE labels\n• Click a server to edit & save its config JSON\n• Quick buttons to add key/value strings to server config\n• Whitelist (is_whitelist) toggle + timed public windows\n• Grant/revoke Player & Event Staff by name list with durations\n• Event Host toggle with auto-off timer\n• Active timers panel"
 }
