@@ -1,4 +1,4 @@
 {
-  "version": "3.1.0",
-  "notes": "• Saved Strings & String Admins: Remove button deletes the key from station JSON completely\n• ✕ still only deletes the saved button on your PC\n• Fixed white-on-white text on server names, dropdowns, and inputs"
+  "version": "3.2.0",
+  "notes": "• New Session tab: live hosting hub (host toggle, public/whitelist, scraprun next/random, quick roles, checklist)\n• Scraprun: Next course + Random; optional auto-next when server hits 0 players (API has no true round-end event)\n• Layout presets: Classic, Compact, Wide, Dense, Focus side\n• Notes | Session | Dashboard main modes"
 }
