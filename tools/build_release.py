@@ -412,7 +412,27 @@ def upgrade_private_updater(html_bytes: bytes) -> bytes:
     """Use GitHub's authenticated Contents API for private repositories."""
     html = html_bytes.decode("utf-8")
     if "RTXFJP_PRIVATE_UPDATER_360" in html:
-        # Keep the private-repository token in this app's local profile across updates.
+        # Existing installations already contain this updater marker, so patch their
+        # version comparison here as well as in the first-install code path.
+        check_old = """        if (cmp(lastVersion, cur()) > 0) emit({ type:"available", version:lastVersion, notes:lastNotes });
+        else emit({ type:"none", version:lastVersion, notes:lastNotes });"""
+        check_new = """        const resetFromLegacyVersion = lastVersion === "1.0.0" && cmp(cur(), "3.10.0") >= 0;
+        if (cmp(lastVersion, cur()) > 0 || resetFromLegacyVersion) emit({ type:"available", version:lastVersion, notes:lastNotes });
+        else emit({ type:"none", version:lastVersion, notes:lastNotes });"""
+        if html.count(check_old) == 1:
+            html = html.replace(check_old, check_new, 1)
+        elif html.count(check_new) != 1:
+            raise ValueError("Could not safely patch the installed updater's version comparison")
+        html = html.replace('let githubToken = "";',
+            'let githubToken = (()=>{try{return localStorage.getItem("rtxfjp.githubToken")||"";}catch(e){return "";}})();', 1)
+        html = html.replace('It is kept in memory only, not saved.',
+            'It is saved locally on this computer and is not sent to the app repository.', 1)
+        html = html.replace('githubToken = entered.trim();',
+            'githubToken = entered.trim(); try{localStorage.setItem("rtxfjp.githubToken",githubToken);}catch(e){}', 1)
+        html = html.replace('githubToken = "";',
+            'githubToken = ""; try{localStorage.removeItem("rtxfjp.githubToken");}catch(e){}', 1)
+        html = html.replace("RTXFJP_PRIVATE_UPDATER_360", "RTXFJP_PRIVATE_UPDATER_360\\n  /* RTXFJP_VERSION_RESET_FIX_100 */", 1)
+        return html.encode("utf-8")
         html = html.replace('let githubToken = "";',
             'let githubToken = (()=>{try{return localStorage.getItem("rtxfjp.githubToken")||"";}catch(e){return "";}})();', 1)
         html = html.replace('It is kept in memory only, not saved.',
