@@ -22,7 +22,7 @@ The Level Editor area is a companion authoring/reference tool. It does not conne
 
 ### LE Scripts library
 
-The searchable library contains **80 reusable examples** across 12 categories:
+The searchable library contains **81 reusable examples** across 12 categories:
 
 Rounds, Player, Buttons, Ball, Scraprun, Teleporters, Cameras, Score, Events, Quests, World and Physical Builds.
 
