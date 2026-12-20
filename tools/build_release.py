@@ -1209,18 +1209,27 @@ def upgrade_le_scripts_v104(html_bytes: bytes) -> bytes:
     marker = "RTXFJP_LE_SCRIPTS_104"
     if marker in html:
         return html_bytes
-    start = html.find("const leScripts = ")
-    if start < 0:
+    cursor = 0
+    found = 0
+    while True:
+        start = html.find("const leScripts = ", cursor)
+        if start < 0:
+            break
+        data_start = start + len("const leScripts = ")
+        data_end = html.find(";\\n    function show(){", data_start)
+        if data_end < 0:
+            raise ValueError("Could not find the end of an LE Scripts data block")
+        scripts = json.loads(html[data_start:data_end])
+        for item in scripts:
+            code = item[4].strip()
+            if not code.startswith("function BeginPlay()"):
+                item[4] = "function BeginPlay()\\n" + "\\n".join("    " + line if line else "" for line in code.splitlines()) + "\\nend"
+        encoded = json.dumps(scripts, ensure_ascii=False).replace("</", "<\\\\/")
+        html = html[:data_start] + encoded + html[data_end:]
+        cursor = data_start + len(encoded)
+        found += 1
+    if not found:
         raise ValueError("Could not find the LE Scripts data for the 1.0.4 upgrade")
-    data_start = start + len("const leScripts = ")
-    data_end = html.find(";\n    function show(){", data_start)
-    if data_end < 0:
-        raise ValueError("Could not find the end of the LE Scripts data")
-    scripts = json.loads(html[data_start:data_end])
-    for item in scripts:
-        code = item[4].strip()
-        if not code.startswith("function BeginPlay()"):
-            item[4] = "function BeginPlay()\n" + "\n".join("    " + line if line else "" for line in code.splitlines()) + "\nend"
     additions = [
         ["Sliding door with trigger", "Physical Builds", "A physical trigger opens and closes a sliding door.", "Create a visible door mesh and add a MovableComponent to it. Add a separate invisible box with a PhysicalComponent set to Trigger / OverlapOnlyPlayer. Assign both component references below. Set the open position in world coordinates.", "local door: MovableComponent = yourDoorMovableComponent\nlocal trigger: PhysicalComponent = yourDoorTriggerPhysicalComponent\nlocal closedPosition = door:getBeginPlayLocation()\nlocal openPosition = closedPosition + Vector.new(0, 0, 250)\nlocal isOpen = false\n\ndoor:setTranslationSpeed(250)\ntrigger.onOverlapByPlayerServer:Listen(function(playerIndex)\n    isOpen = not isOpen\n    door:setTranslationTarget(isOpen and openPosition or closedPosition)\n    door:setIsTranslating(true)\nend)"],
         ["Button operated door", "Physical Builds", "A physical push button toggles a sliding door.", "Place a PushButton actor and a door with MovableComponent. Assign the button actor and door movable reference. The button event is server-side on replicated buttons.", "local button: A2ReplicatedPushButtonActor = yourReplicatedPushButton\nlocal door: MovableComponent = yourDoorMovableComponent\nlocal closedPosition = door:getBeginPlayLocation()\nlocal openPosition = closedPosition + Vector.new(0, 0, 220)\nlocal isOpen = false\n\ndoor:setTranslationSpeed(220)\nbutton.onPushButtonTriggeredOnServer:Listen(function()\n    isOpen = not isOpen\n    door:setTranslationTarget(isOpen and openPosition or closedPosition)\n    door:setIsTranslating(true)\nend)"],
