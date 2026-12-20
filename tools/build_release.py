@@ -286,6 +286,12 @@ def upgrade_html(html_bytes: bytes) -> bytes:
         if html.count(old_text) != 1:
             raise ValueError("Expected one patch anchor, got %d: %s" % (html.count(old_text), old_text[:80]))
         html = html.replace(old_text, new_text, 1)
+
+    empty_old = "const isEmpty = n => !n.title.trim() && !n.body.trim() && n.items.every(i => !i.text.trim()) && !(n.attachments && n.attachments.length);"
+    empty_new = "const isEmpty = n => !n.title.trim() && !n.body.trim() && n.items.every(i => !i.text.trim()) && !(n.attachments && n.attachments.length) && !(n.tags && n.tags.length);"
+    if html.count(empty_old) != 1:
+        raise ValueError("Could not safely update empty-note detection for tagged notes")
+    html = html.replace(empty_old, empty_new, 1)
     style_end = html.rfind("</style>")
     if style_end < 0:
         raise ValueError("Could not find application style block")
