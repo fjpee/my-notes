@@ -1,5 +1,5 @@
 {
-  "version": "1.0.18",
-  "appVersion": "1.0.18",
-  "notes": "Version 1.0.18\n\n\u2022 Orion Drift logos in sidebar + Control Centre\n\u2022 Full sci-fi reskin (brand rail, HUD frames, CRT wipe)\n\u2022 Gradient/wordmark watermark on Dashboard\n\u2022 Short patch notes + previous Settings fixes"
+  "version": "1.0.19",
+  "appVersion": "1.0.19",
+  "notes": "Version 1.0.19 \u2014 RTXFjp's Utilities\n\n\u2022 Region chips (EU/NA/OCE/ALL) filter online servers in overview + stations\n\u2022 Level Editor uses Dashboard-style left nav layout\n\u2022 Notes list/folders match sci-fi HUD\n\u2022 Save all settings stores full Settings page prefs\n\u2022 Global button/control reskin"
 }
