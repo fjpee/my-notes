@@ -1,5 +1,5 @@
 {
-  "version": "1.0.19",
-  "appVersion": "1.0.19",
-  "notes": "Version 1.0.19 \u2014 RTXFjp's Utilities\n\n\u2022 Region chips (EU/NA/OCE/ALL) filter online servers in overview + stations\n\u2022 Level Editor uses Dashboard-style left nav layout\n\u2022 Notes list/folders match sci-fi HUD\n\u2022 Save all settings stores full Settings page prefs\n\u2022 Global button/control reskin"
+  "version": "1.0.20",
+  "appVersion": "1.0.20",
+  "notes": "Version 1.0.20 \u2014 RTXFjp's Utilities\n\n\u2022 Region chips actually filter busy stations (online-only per region)\n\u2022 Removed duplicate RTXFjp labels in sidebar brand\n\u2022 Old Appearance popup disabled; new Appearance card inside Settings\n\u2022 Save all settings includes appearance + region\n\u2022 Accent / effects / density controls"
 }
