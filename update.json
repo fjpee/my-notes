@@ -1,5 +1,5 @@
 {
-  "version": "1.0.16",
-  "appVersion": "1.0.16",
-  "notes": "Version 1.0.16\n\n\u2022 Settings \u2192 About shows patch notes\n\u2022 CRT phosphor wipe transitions (replaces harsh glitch)\n\u2022 More SFX variety including Notes/Pinned/Folders\n\u2022 Sidebar Deck Status panel fills empty left rail\n\u2022 Stronger multi-color sci-fi HUD framing"
+  "version": "1.0.17",
+  "appVersion": "1.0.17",
+  "notes": "Version 1.0.17\n\n\u2022 Sci-fi skin on Appearance / App Hub / Updates modals\n\u2022 Fixed double Appearance + Customize popups\n\u2022 Patch notes readable short lines\n\u2022 Save Settings for audio + motion prefs\n\u2022 Stronger overall HUD / layout"
 }
