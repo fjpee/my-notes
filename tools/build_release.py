@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
-VERSION = "1.0.14"
+VERSION = "1.0.15"
 # The one-time 3.10.x compatibility bridge is complete; publish the actual app version.
 MANIFEST_VERSION = VERSION
 
@@ -2709,7 +2709,7 @@ def main():
 
     config = json.loads(by_path["neutralino.config.json"].decode("utf-8"))
     current_version = str(config.get("version", ""))
-    if current_version not in {"1.0.13", "1.0.12", "1.0.11", "1.0.10", "1.0.9", "1.0.8", "1.0.6", "1.0.7", "3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
+    if current_version not in {"1.0.14", "1.0.13", "1.0.12", "1.0.11", "1.0.10", "1.0.9", "1.0.8", "1.0.6", "1.0.7", "3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected app version 3.3.0 or {VERSION}, found {current_version!r}")
     config["version"] = VERSION
     patched_html = upgrade_html(patched_html)
@@ -2733,7 +2733,7 @@ def main():
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    if str(manifest.get("version", "")) not in {"1.0.13", "1.0.12", "1.0.11", "1.0.10", "1.0.9", "1.0.8", "1.0.6", "1.0.7", "3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
+    if str(manifest.get("version", "")) not in {"1.0.14", "1.0.13", "1.0.12", "1.0.11", "1.0.10", "1.0.9", "1.0.8", "1.0.6", "1.0.7", "3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected update.json version 3.3.0 or {VERSION}, found {manifest.get('version')!r}")
     notes = "\n".join([
         "Version 1.0.10: Toolkit open fix + easier Dashboard.",
