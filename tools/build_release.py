@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and verify the 1.0.5 private-repository app release."""
+"""Build and verify the 1.0.7 personal app app release."""
 import hashlib
 import json
 import re
@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
-VERSION = "1.0.6"
+VERSION = "1.0.7"
 # The one-time 3.10.x compatibility bridge is complete; publish the actual app version.
 MANIFEST_VERSION = VERSION
 
@@ -1889,6 +1889,82 @@ def upgrade_le_scripts_v106(html_bytes: bytes) -> bytes:
     return html.encode("utf-8")
 
 
+
+def upgrade_ui_polish_v107(html_bytes: bytes) -> bytes:
+    """Animated mode switches + light UI polish for 1.0.7."""
+    html = html_bytes.decode("utf-8")
+    marker = "RTXFJP_UI_POLISH_107"
+    if marker in html:
+        return html_bytes
+
+    css = """
+/* RTXFJP_UI_POLISH_107 */
+.mode-tabs button{position:relative;overflow:hidden;transition:transform .18s ease,background .2s ease,border-color .2s ease,box-shadow .2s ease}
+.mode-tabs button:hover{transform:translateY(-1px)}
+.mode-tabs button.on{box-shadow:0 0 0 1px var(--accent,#6ea8fe),0 6px 18px #0005}
+.mode-tabs button.on::after{content:"";position:absolute;left:14%;right:14%;bottom:3px;height:2px;border-radius:2px;background:var(--accent,#6ea8fe)}
+.app .listp,.app .edp,.app .dashp,.app .levelp{transition:opacity .26s cubic-bezier(.22,1,.36,1),transform .26s cubic-bezier(.22,1,.36,1)}
+.app.is-switching .listp,.app.is-switching .edp,.app.is-switching .dashp,.app.is-switching .levelp{opacity:0;transform:translateY(8px) scale(.988);pointer-events:none}
+.le-script-card{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;background:var(--glass2)}
+.le-reqs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.le-reqs span{font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.le-cat{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.le-cat button{border:1px solid var(--line);background:var(--glass2);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--muted);cursor:pointer}
+.le-cat button.active{background:var(--sel);color:var(--text);border-color:var(--edge)}
+"""
+    if "</style>" in html:
+        html = html.replace("</style>", css + "\n</style>", 1)
+
+    old = """    function setMode(mode){
+      const app=$("#app");
+      const isDash=mode==="dash";
+      const isLevel=mode==="level";
+      app.classList.toggle("mode-dash", isDash);
+      app.classList.toggle("mode-level", isLevel);
+      app.classList.remove("mode-session");
+      $("#modeNotes").classList.toggle("on", !isDash && !isLevel);
+      $("#modeDash").classList.toggle("on", isDash);
+      $("#modeLevel").classList.toggle("on", isLevel);
+      if(isDash){
+        keyPill(); renderTimers(); renderStringButtons(); renderAdminButtons();
+        if(getKey()){ checkHost().catch(()=>{}); refreshStations().catch(e=>setStatus(String(e.message||e))); }
+      }
+    }"""
+    new = """    function setMode(mode){
+      const app=$("#app");
+      if(!app) return;
+      const nextDash=mode==="dash", nextLevel=mode==="level";
+      if(app.classList.contains("mode-dash")===nextDash && app.classList.contains("mode-level")===nextLevel) return;
+      app.classList.add("is-switching");
+      setTimeout(()=>{
+        app.classList.toggle("mode-dash", nextDash);
+        app.classList.toggle("mode-level", nextLevel);
+        app.classList.remove("mode-session");
+        $("#modeNotes").classList.toggle("on", !nextDash && !nextLevel);
+        $("#modeDash").classList.toggle("on", nextDash);
+        $("#modeLevel").classList.toggle("on", nextLevel);
+        if(nextDash){
+          keyPill(); renderTimers(); renderStringButtons(); renderAdminButtons();
+          if(getKey()){ checkHost().catch(()=>{}); refreshStations().catch(e=>setStatus(String(e.message||e))); }
+        }
+        requestAnimationFrame(()=>requestAnimationFrame(()=>app.classList.remove("is-switching")));
+      }, 150);
+    }
+    /* RTXFJP_UI_POLISH_107 */"""
+    if old in html:
+        html = html.replace(old, new, 1)
+    else:
+        html = re.sub(r'function setMode\(mode\)\{[\s\S]*?if\(isDash\)\{[\s\S]*?\}\s*\}', new.strip(), html, count=1)
+
+    if marker not in html:
+        if "</body>" in html:
+            html = html.replace("</body>", f"<!-- {marker} --></body>", 1)
+        else:
+            html += f"\n/* {marker} */\n"
+
+    return html.encode("utf-8")
+
+
 def main():
     original = ARCHIVE.read_bytes()
     metadata, files = unpack_archive(original)
@@ -1907,7 +1983,7 @@ def main():
 
     config = json.loads(by_path["neutralino.config.json"].decode("utf-8"))
     current_version = str(config.get("version", ""))
-    if current_version not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5", VERSION, MANIFEST_VERSION}:
+    if current_version not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected app version 3.3.0 or {VERSION}, found {current_version!r}")
     config["version"] = VERSION
     patched_html = upgrade_html(patched_html)
@@ -1923,17 +1999,17 @@ def main():
     patched_html = upgrade_le_scripts_v104(patched_html)
     patched_html = upgrade_le_scripts_v105(patched_html)
     patched_html = upgrade_le_scripts_v106(patched_html)
+    patched_html = upgrade_ui_polish_v107(patched_html)
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    if str(manifest.get("version", "")) not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.5", VERSION, MANIFEST_VERSION}:
+    if str(manifest.get("version", "")) not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected update.json version 3.3.0 or {VERSION}, found {manifest.get('version')!r}")
     notes = "\n".join([
-        "Version 1.0.6: rebuilt all seven complete Game Modes to match the supplied working Main Script and Luau examples. Typed component references and arrays/tables are declared at the top, helper functions stay outside BeginPlay, and one global BeginPlay hook initialises the mode and registers its .Listen(callback) events.",
-        "The 81 reusable LE Scripts remain plain snippets and are not automatically wrapped in BeginPlay.",
-        "Seven complete controllers: Checkpoint Rally, Hill Control, Button Rush, Survival Gauntlet, Switch Puzzle Escape, Disc Goal Match and Payload Escort. Each has exactly one BeginPlay hook and typed component references.",
-        "Setup cards identify the physical components, triggers, push buttons, timers, scores, goals and typed references/arrays to assign.",
-        "Preserves Notes, Dashboard, local Workspace, API reference, snippets, updater and existing app data. Level references, positions and team indexes still need to be assigned and tested in Orion Drift."
+        "Version 1.0.7: animated mode switches + Level Editor direction update.",
+        "Notes / Dashboard / Level Editor tabs now fade and slide when switching.",
+        "Level Editor is being refocused on practical day-to-day scripts (doors, teleporters, zones, round flow, utilities) that follow the same pattern as the working Main Script.",
+        "Preserves Notes, Dashboard, Orion Control Centre, updater, workspace drafts and existing app data.",
     ])
     manifest["version"] = MANIFEST_VERSION
     manifest["appVersion"] = VERSION
@@ -1971,6 +2047,8 @@ def main():
         raise ValueError("Online player count calculation did not survive archive rebuild")
     if b"odcPlayerLookup" not in checked["resources/index.html"]:
         raise ValueError("Player lookup section ID fix did not survive archive rebuild")
+    if b"RTXFJP_UI_POLISH_107" not in checked["resources/index.html"]:
+        raise ValueError("UI polish / mode animations did not survive archive rebuild")
     if b"RTXFJP_PERSONAL_UPGRADE_340" not in checked["resources/index.html"]:
         raise ValueError("Personal features did not survive archive rebuild")
     validate_inline_js(checked["resources/index.html"])

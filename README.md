@@ -2,9 +2,9 @@
 
 A personal Windows desktop app for notes, organisation, Orion Drift tools and everyday utilities. This private repository contains the Neutralino resource archive, release manifest and build tooling.
 
-**Current app version: 1.0.6**
+**Current app version: 1.0.7**
 
-This is a personal-use project. Keep the repository private.
+Personal-use project. The release workflow rebuilds resources.neu and update.json.
 
 ## What's included
 

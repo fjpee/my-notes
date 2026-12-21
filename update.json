@@ -1,5 +1,5 @@
 {
-  "version": "1.0.6",
-  "appVersion": "1.0.6",
-  "notes": "Version 1.0.6: rebuilt all seven complete Game Modes to match the supplied working Main Script and Luau examples. Typed component references and arrays/tables are declared at the top, helper functions stay outside BeginPlay, and one global BeginPlay hook initialises the mode and registers its .Listen(callback) events.\nThe 81 reusable LE Scripts remain plain snippets and are not automatically wrapped in BeginPlay.\nSeven complete controllers: Checkpoint Rally, Hill Control, Button Rush, Survival Gauntlet, Switch Puzzle Escape, Disc Goal Match and Payload Escort. Each has exactly one BeginPlay hook and typed component references.\nSetup cards identify the physical components, triggers, push buttons, timers, scores, goals and typed references/arrays to assign.\nPreserves Notes, Dashboard, local Workspace, API reference, snippets, updater and existing app data. Level references, positions and team indexes still need to be assigned and tested in Orion Drift."
+  "version": "1.0.7",
+  "appVersion": "1.0.7",
+  "notes": "Version 1.0.7: animated mode switches + Level Editor direction update.\nNotes / Dashboard / Level Editor tabs now fade and slide when switching.\nLevel Editor is being refocused on practical day-to-day scripts (doors, teleporters, zones, round flow, utilities) that follow the same pattern as the working Main Script.\nPreserves Notes, Dashboard, Orion Control Centre, updater, workspace drafts and existing app data."
 }
