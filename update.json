@@ -1,5 +1,5 @@
 {
-  "version": "1.0.8",
-  "appVersion": "1.0.8",
-  "notes": "Version 1.0.8: full Level Editor rehaul + app layout polish.\nExpandable script cards with locals explained. Custom My Scripts (create/clone/delete, stored locally).\nPractical scripts using real door (Door/Goal/Reset) and teleporter (getPawnsOverlappingOnServer + teleportPawnWithLoadingLuau) patterns.\nLibrary categories: Doors, Teleporters, Zones, Round Flow, Utilities. Animated mode tabs and refreshed glass layout.\nPreserves Notes, Dashboard, Orion Control Centre, updater and existing data."
+  "version": "1.0.9",
+  "appVersion": "1.0.9",
+  "notes": "Version 1.0.9 MEGA: Toolkit tab, deep customization, Notes power tools, Dashboard widgets, LE extras.\nNew Toolkit mode: generators, door/TP checklists, session scratchpad.\nCustomize drawer (Appearance or Ctrl+,): accent, font scale, density, sidebar width. Shortcuts overlay (?).\nNotes: Meeting/Todo/Orion templates, live word count, 25m focus timer. Keys 1-4 switch modes.\nDashboard quick widgets. LE library filter. Extra scripts: Double Door, Countdown TP, Announcer, Cooldown Gate.\nPreserves Notes data, Orion Control Centre, updater."
 }

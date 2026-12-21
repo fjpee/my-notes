@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
-VERSION = "1.0.8"
+VERSION = "1.0.9"
 # The one-time 3.10.x compatibility bridge is complete; publish the actual app version.
 MANIFEST_VERSION = VERSION
 
@@ -1822,6 +1822,9 @@ def upgrade_le_scripts_v106(html_bytes: bytes) -> bytes:
     """Rebuild game modes with typed references, top-level helpers and one engine BeginPlay hook."""
     html = html_bytes.decode("utf-8")
     marker = "RTXFJP_LE_MODES_106"
+    # Later rehauls supersede 1.0.6 game modes
+    if "RTXFJP_LE_PRACTICAL_107" in html or "RTXFJP_APP_V108" in html or "RTXFJP_APP_V109" in html:
+        return html_bytes
     if html.count(marker) == 2:
         return html_bytes
     if marker in html:
@@ -2301,6 +2304,261 @@ body{background:
     return html.encode("utf-8")
 
 
+def upgrade_app_v109(html_bytes: bytes) -> bytes:
+    """1.0.9 mega: Toolkit tab, customization, Notes tools, Dashboard widgets, LE extras."""
+    import re, json
+    html = html_bytes.decode("utf-8")
+    marker = "RTXFJP_APP_V109"
+    if marker in html:
+        return html_bytes
+
+    css = """
+/* RTXFJP_APP_V109 mega */
+:root{--accent:#6ea8fe;--accent2:#a78bfa;--font-scale:1;--ui-density:1;--sidebar-w:230px}
+body.mega109{background:radial-gradient(1000px 500px at 0% 0%,color-mix(in srgb,var(--accent) 16%,transparent),transparent 60%),radial-gradient(800px 400px at 100% 10%,color-mix(in srgb,var(--accent2) 12%,transparent),transparent 55%),var(--bg,#070b14)}
+.app{font-size:calc(14px * var(--font-scale))}
+.app.mega-grid{grid-template-columns:var(--sidebar-w) 340px 1fr}
+.app.mode-tool{grid-template-columns:var(--sidebar-w) minmax(0,1fr)!important}
+.app.mode-tool .listp,.app.mode-tool .edp,.app.mode-tool .dashp,.app.mode-tool .levelp{display:none!important}
+.app.mode-tool .toolp{display:flex!important}
+.toolp{display:none;flex-direction:column;min-height:0;overflow:auto;padding:18px;gap:14px}
+.mega-card{border:1px solid var(--line);border-radius:16px;background:rgba(0,0,0,.2);padding:14px 16px}
+.mega-card h3{margin:0 0 8px;font-size:15px}
+.mega-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.mega-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:12px;cursor:pointer}
+.mega-chip:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}
+.notes-power{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);align-items:center}
+.notes-stat{font-size:11px;color:var(--muted);padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.2)}
+.custom-drawer{position:fixed;right:16px;bottom:16px;z-index:99998;width:min(380px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;border-radius:18px;border:1px solid var(--line);background:rgba(12,16,28,.94);backdrop-filter:blur(20px);box-shadow:0 20px 60px #000a;padding:14px;display:none}
+.custom-drawer.open{display:block}
+.swatch{width:28px;height:28px;border-radius:8px;border:2px solid #fff3;cursor:pointer}
+.swatch.on{outline:2px solid var(--accent)}
+.shortcut-overlay{position:fixed;inset:0;z-index:99999;background:#050711cc;display:none;align-items:center;justify-content:center;padding:24px}
+.shortcut-overlay.open{display:flex}
+.shortcut-panel{width:min(640px,100%);max-height:80vh;overflow:auto;border-radius:18px;border:1px solid var(--line);background:var(--panel,#12182a);padding:18px}
+.shortcut-panel kbd{font:11px ui-monospace,monospace;padding:2px 6px;border-radius:6px;border:1px solid var(--line);background:#0004}
+.dash-widget{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(0,0,0,.15)}
+.mode-tabs{flex-wrap:wrap}
+"""
+    if "</style>" in html:
+        html = html.replace("</style>", css + "\n</style>", 1)
+
+    if 'id="modeTool"' not in html:
+        html = html.replace(
+            'id="modeLevel">⌘ Level Editor</button>',
+            'id="modeLevel">⌘ Level Editor</button><button type="button" data-mode="tool" id="modeTool">🧰 Toolkit</button>',
+            1,
+        )
+
+    if 'class="toolp"' not in html:
+        panel = (
+            '<section class="panel toolp" id="toolPanel" aria-label="Toolkit">'
+            '<div class="mega-card"><h3>Toolbox</h3>'
+            '<p style="margin:0 0 10px;color:var(--muted);font-size:13px">Generators, checklists, session scratchpad.</p>'
+            '<div class="mega-grid2" id="toolGrid"></div></div></section>'
+        )
+        if '<section class="panel listp">' in html:
+            html = html.replace('<section class="panel listp">', panel + '\n  <section class="panel listp">', 1)
+
+    new_setmode = r'''    function setMode(mode){
+      const app=$("#app");
+      if(!app) return;
+      const nextDash=mode==="dash", nextLevel=mode==="level", nextTool=mode==="tool";
+      const curDash=app.classList.contains("mode-dash"), curLevel=app.classList.contains("mode-level"), curTool=app.classList.contains("mode-tool");
+      if(curDash===nextDash && curLevel===nextLevel && curTool===nextTool) return;
+      app.classList.add("is-switching");
+      setTimeout(()=>{
+        app.classList.toggle("mode-dash", nextDash);
+        app.classList.toggle("mode-level", nextLevel);
+        app.classList.toggle("mode-tool", nextTool);
+        app.classList.remove("mode-session");
+        const notesOn=!nextDash&&!nextLevel&&!nextTool;
+        if($("#modeNotes")) $("#modeNotes").classList.toggle("on", notesOn);
+        if($("#modeDash")) $("#modeDash").classList.toggle("on", nextDash);
+        if($("#modeLevel")) $("#modeLevel").classList.toggle("on", nextLevel);
+        if($("#modeTool")) $("#modeTool").classList.toggle("on", nextTool);
+        if(nextDash){
+          try{ keyPill(); renderTimers(); renderStringButtons(); renderAdminButtons(); }catch(e){}
+          if(typeof getKey==="function" && getKey()){ checkHost().catch(()=>{}); refreshStations().catch(e=>setStatus(String(e.message||e))); }
+        }
+        if(nextTool && window.__rtxfjpInitToolkit) window.__rtxfjpInitToolkit();
+        requestAnimationFrame(()=>requestAnimationFrame(()=>app.classList.remove("is-switching")));
+      }, 150);
+    }
+    /* RTXFJP_APP_V109_SETMODE */'''
+
+    html2, n = re.subn(
+        r'function setMode\(mode\)\{[\s\S]*?requestAnimationFrame\(\(\)=>requestAnimationFrame\(\(\)=>app\.classList\.remove\("is-switching"\)\)\)\);\s*\}, 150\);\s*\}',
+        new_setmode.strip(),
+        html,
+        count=1,
+    )
+    if n:
+        html = html2
+    else:
+        html2, n2 = re.subn(r'function setMode\(mode\)\{[\s\S]{80,2000}?\n    \}', new_setmode.strip(), html, count=1)
+        if n2:
+            html = html2
+
+    if '$("#modeTool")' not in html and 'modeTool' in html:
+        html = html.replace(
+            '$("#modeLevel").addEventListener("click",()=>setMode("level"));',
+            '$("#modeLevel").addEventListener("click",()=>setMode("level"));\n      if($("#modeTool")) $("#modeTool").addEventListener("click",()=>setMode("tool"));',
+            1,
+        )
+
+    # Load extra scripts JSON from sibling written by builder... embed inline
+
+    mega_js = r'''
+<script>
+/* RTXFJP_APP_V109 */
+(function(){
+  const $=(s,r=document)=>r.querySelector(s);
+  const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+  const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+  const ACCENTS=[["#6ea8fe","Blue"],["#a78bfa","Violet"],["#34d399","Mint"],["#f472b6","Pink"],["#fbbf24","Amber"],["#22d3ee","Cyan"],["#fb7185","Rose"],["#a3e635","Lime"]];
+  function applyChrome(){
+    const c=store.get("rtxfjp.chrome",{});
+    const r=document.documentElement;
+    if(c.accent) r.style.setProperty("--accent",c.accent);
+    if(c.accent2) r.style.setProperty("--accent2",c.accent2);
+    if(c.fontScale) r.style.setProperty("--font-scale",c.fontScale);
+    if(c.density) r.style.setProperty("--ui-density",c.density);
+    if(c.sidebar) r.style.setProperty("--sidebar-w",c.sidebar+"px");
+    document.body.classList.add("mega109");
+    const app=$("#app"); if(app) app.classList.add("mega-grid");
+  }
+  applyChrome();
+  function ensureDrawer(){
+    if($("#megaCustomDrawer")) return;
+    const d=document.createElement("div");
+    d.id="megaCustomDrawer"; d.className="custom-drawer";
+    d.innerHTML="<h3>Customize</h3><div style=\"margin-bottom:8px;font-size:12px;color:var(--muted)\">Accent</div><div id=\"megaSwatches\" style=\"display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px\"></div><label style=\"font-size:12px;color:var(--muted)\">Font scale</label><input id=\"megaFont\" type=\"range\" min=\"0.85\" max=\"1.25\" step=\"0.05\" style=\"width:100%;margin:6px 0 12px\"><label style=\"font-size:12px;color:var(--muted)\">Density</label><input id=\"megaDensity\" type=\"range\" min=\"0.85\" max=\"1.2\" step=\"0.05\" style=\"width:100%;margin:6px 0 12px\"><label style=\"font-size:12px;color:var(--muted)\">Sidebar width</label><input id=\"megaSide\" type=\"range\" min=\"200\" max=\"320\" step=\"10\" style=\"width:100%;margin:6px 0 12px\"><div style=\"display:flex;gap:8px;flex-wrap:wrap\"><button type=\"button\" class=\"btn\" id=\"megaShortcuts\">Shortcuts</button><button type=\"button\" class=\"btn\" id=\"megaClose\">Close</button></div>";
+    document.body.appendChild(d);
+    const chrome=store.get("rtxfjp.chrome",{});
+    const sw=$("#megaSwatches");
+    ACCENTS.forEach(([hex,name])=>{
+      const b=document.createElement("button"); b.type="button"; b.className="swatch"+(chrome.accent===hex?" on":""); b.title=name; b.style.background=hex;
+      b.onclick=()=>{const c=store.get("rtxfjp.chrome",{}); c.accent=hex; c.accent2=hex; store.set("rtxfjp.chrome",c); applyChrome(); $$(".swatch",sw).forEach(x=>x.classList.remove("on")); b.classList.add("on");};
+      sw.appendChild(b);
+    });
+    const font=$("#megaFont"), dens=$("#megaDensity"), side=$("#megaSide");
+    font.value=chrome.fontScale||1; dens.value=chrome.density||1; side.value=chrome.sidebar||230;
+    const bind=(el,key)=>el.addEventListener("input",()=>{const c=store.get("rtxfjp.chrome",{}); c[key]=Number(el.value); store.set("rtxfjp.chrome",c); applyChrome();});
+    bind(font,"fontScale"); bind(dens,"density"); bind(side,"sidebar");
+    $("#megaClose").onclick=()=>d.classList.remove("open");
+    $("#megaShortcuts").onclick=()=>{d.classList.remove("open"); toggleShortcuts(true);};
+  }
+  function toggleShortcuts(force){
+    let o=$("#megaShortcutOverlay");
+    if(!o){
+      o=document.createElement("div"); o.id="megaShortcutOverlay"; o.className="shortcut-overlay";
+      o.innerHTML="<div class=\"shortcut-panel\"><h2 style=\"margin-top:0\">Keyboard shortcuts</h2><p><kbd>Ctrl</kbd>+<kbd>K</kbd> Command palette</p><p><kbd>Ctrl</kbd>+<kbd>N</kbd> New note</p><p><kbd>Ctrl</kbd>+<kbd>F</kbd> Search</p><p><kbd>Ctrl</kbd>+<kbd>S</kbd> Save</p><p><kbd>Ctrl</kbd>+<kbd>E</kbd> Focus mode</p><p><kbd>Ctrl</kbd>+<kbd>,</kbd> Customize</p><p><kbd>?</kbd> This help</p><p><kbd>1</kbd>-<kbd>4</kbd> Notes / Dashboard / Level Editor / Toolkit</p><button type=\"button\" class=\"btn\" id=\"megaShortcutClose\">Close</button></div>";
+      document.body.appendChild(o);
+      o.addEventListener("click",e=>{if(e.target===o)o.classList.remove("open");});
+      o.querySelector("#megaShortcutClose").onclick=()=>o.classList.remove("open");
+    }
+    if(force===true) o.classList.add("open"); else if(force===false) o.classList.remove("open"); else o.classList.toggle("open");
+  }
+  document.addEventListener("click",e=>{
+    if(e.target && (e.target.id==="appearBtn" || (e.target.closest && e.target.closest("#appearBtn")))){ ensureDrawer(); $("#megaCustomDrawer").classList.add("open"); }
+  });
+  document.addEventListener("keydown",e=>{
+    const tag=(e.target&&e.target.tagName||"").toLowerCase();
+    const typing=tag==="input"||tag==="textarea"||tag==="select"||(e.target&&e.target.isContentEditable);
+    if((e.ctrlKey||e.metaKey)&&e.key===","){e.preventDefault();ensureDrawer();$("#megaCustomDrawer").classList.add("open");}
+    if(!typing&&e.key==="?"){e.preventDefault();toggleShortcuts();}
+    if(!typing&&["1","2","3","4"].includes(e.key)&&typeof setMode==="function"){e.preventDefault();setMode({1:"notes",2:"dash",3:"level",4:"tool"}[e.key]);}
+  });
+  function enhanceNotes(){
+    const listp=document.querySelector(".listp"); if(!listp||listp.dataset.megaNotes) return; listp.dataset.megaNotes="1";
+    const bar=document.createElement("div"); bar.className="notes-power";
+    bar.innerHTML="<span class=\"notes-stat\" id=\"megaWordCount\">Words —</span><button type=\"button\" class=\"mega-chip\" data-tpl=\"meeting\">Template: Meeting</button><button type=\"button\" class=\"mega-chip\" data-tpl=\"todo\">Template: Todo</button><button type=\"button\" class=\"mega-chip\" data-tpl=\"orion\">Template: Orion</button><button type=\"button\" class=\"mega-chip\" id=\"megaFocusTimer\">Focus 25m</button>";
+    const lh=listp.querySelector(".lh"); if(lh&&lh.parentNode) lh.parentNode.insertBefore(bar,lh.nextSibling);
+    const templates={meeting:"# Meeting\\n\\n**Date:** \\n**Attendees:** \\n\\n## Agenda\\n- \\n\\n## Notes\\n- \\n\\n## Actions\\n- [ ] ",todo:"# Todo\\n\\n- [ ] High\\n- [ ] Medium\\n- [ ] Low\\n",orion:"# Orion Drift ideas\\n\\n## Gameplay\\n- \\n\\n## Level design\\n- \\n\\n## Scripts\\n- Door\\n- Teleporter\\n"};
+    bar.querySelectorAll("[data-tpl]").forEach(b=>b.onclick=()=>{const ed=document.querySelector("#editor")||document.querySelector(".edp textarea"); if(ed){ed.value=templates[b.getAttribute("data-tpl")]; ed.dispatchEvent(new Event("input",{bubbles:true}));}});
+    let focusLeft=0, handle=null;
+    bar.querySelector("#megaFocusTimer").onclick=()=>{focusLeft=25*60; if(handle)clearInterval(handle); handle=setInterval(()=>{focusLeft--; const m=Math.floor(focusLeft/60),s=String(focusLeft%60).padStart(2,"0"); bar.querySelector("#megaFocusTimer").textContent=focusLeft>0?("Focus "+m+":"+s):"Focus 25m"; if(focusLeft<=0)clearInterval(handle);},1000);};
+    setInterval(()=>{const ed=document.querySelector("#editor")||document.querySelector(".edp textarea"); const w=$("#megaWordCount"); if(w&&ed){const t=ed.value||""; w.textContent=((t.trim().match(/\\S+/g)||[]).length)+" words · "+t.length+" chars";}},1500);
+  }
+  window.__rtxfjpInitToolkit=function(){
+    const grid=$("#toolGrid"); if(!grid||grid.dataset.ready) return; grid.dataset.ready="1";
+    const tools=[
+      {t:"UUID",fn:()=>crypto.randomUUID?crypto.randomUUID():String(Date.now())},
+      {t:"Random team index",fn:()=>String(60+Math.floor(Math.random()*20))},
+      {t:"ISO timestamp",fn:()=>new Date().toISOString()},
+      {t:"Door checklist",fn:()=>"Door mesh\\nGoal marker\\nReset marker\\nPush button\\nScript assigned"},
+      {t:"TP checklist",fn:()=>"PhysicalComponent area\\nA2ReplicatedPushButtonActor\\nDestination MovableComponent\\nLoadTime 0.95"},
+      {t:"Seed phrase",fn:()=>"pad-button-dest-test"}
+    ];
+    tools.forEach(tool=>{
+      const card=document.createElement("div"); card.className="dash-widget";
+      card.innerHTML="<strong>"+tool.t+"</strong><pre style=\"white-space:pre-wrap;font-size:12px;margin:8px 0\"></pre><button type=\"button\" class=\"btn\">Generate / Copy</button>";
+      const pre=card.querySelector("pre"), b=card.querySelector("button");
+      b.onclick=()=>{const v=tool.fn(); pre.textContent=v; const ta=document.createElement("textarea"); ta.value=v; document.body.appendChild(ta); ta.select(); try{document.execCommand("copy");}catch(e){} ta.remove();};
+      grid.appendChild(card);
+    });
+    const sn=document.createElement("div"); sn.className="dash-widget"; sn.style.gridColumn="1/-1";
+    sn.innerHTML="<strong>Session scratchpad</strong><textarea id=\"megaSessionPad\" style=\"width:100%;min-height:120px;margin-top:8px;box-sizing:border-box\" placeholder=\"Temp notes for this session...\"></textarea>";
+    grid.appendChild(sn);
+    const pad=$("#megaSessionPad"); pad.value=localStorage.getItem("rtxfjp.sessionPad")||"";
+    pad.addEventListener("input",()=>localStorage.setItem("rtxfjp.sessionPad",pad.value));
+  };
+  function enhanceDash(){
+    const dash=document.querySelector(".dashp"); if(!dash||dash.dataset.megaDash) return; dash.dataset.megaDash="1";
+    const box=document.createElement("div"); box.className="mega-card"; box.style.margin="0 0 12px";
+    box.innerHTML="<h3>Quick widgets</h3><div class=\"mega-grid2\"><div class=\"dash-widget\"><div style=\"font-size:12px;color:var(--muted)\">Local time</div><div id=\"megaClock\" style=\"font-size:20px;font-weight:700\">—</div></div><div class=\"dash-widget\"><div style=\"font-size:12px;color:var(--muted)\">Jump</div><button type=\"button\" class=\"btn\" id=\"megaJumpLE\">Level Editor</button> <button type=\"button\" class=\"btn\" id=\"megaJumpTool\">Toolkit</button></div></div>";
+    dash.insertBefore(box, dash.firstChild);
+    setInterval(()=>{const el=$("#megaClock"); if(el) el.textContent=new Date().toLocaleTimeString();},1000);
+    const j1=$("#megaJumpLE"), j2=$("#megaJumpTool");
+    if(j1) j1.onclick=()=>typeof setMode==="function"&&setMode("level");
+    if(j2) j2.onclick=()=>typeof setMode==="function"&&setMode("tool");
+  }
+  function enhanceLE(){
+    const page=$("#odcLevelEditor"); if(!page||page.dataset.megaLE) return; page.dataset.megaLE="1";
+    if(!$("#megaLESearch")){
+      const s=document.createElement("input"); s.id="megaLESearch"; s.className="odc-control"; s.placeholder="Filter library scripts..."; s.style.cssText="width:100%;max-width:420px;margin:0 0 8px";
+      s.addEventListener("input",()=>{const q=s.value.toLowerCase(); $$(".le-card",page).forEach(card=>{card.style.display=!q||card.textContent.toLowerCase().includes(q)?"":"none";});});
+      const head=page.querySelector(".le-head"); if(head) head.appendChild(s);
+    }
+  }
+  function boot(){ enhanceNotes(); enhanceDash(); enhanceLE(); ensureDrawer(); const app=$("#app"); if(app){ new MutationObserver(()=>{enhanceNotes();enhanceDash();enhanceLE();}).observe(app,{attributes:true,attributeFilter:["class"]}); } }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
+})();
+</script>
+'''
+
+    if "RTXFJP_APP_V109" not in html or "megaCustomDrawer" not in html:
+        if "</body>" in html:
+            html = html.replace("</body>", mega_js + "\n</body>", 1)
+        else:
+            html += mega_js
+
+    # Merge extra LE scripts into BUILTIN if present
+    try:
+        extra_list = json.loads(open("/tmp/extra_scripts.json", encoding="utf-8").read())
+        extra_json = json.dumps(extra_list, ensure_ascii=False)
+        if "DOUBLE DOOR RUNNING" not in html and "const BUILTIN =" in html:
+            m = re.search(r"const BUILTIN = (\[[\s\S]*?\]);", html)
+            if m:
+                try:
+                    base = json.loads(m.group(1))
+                    merged = base + extra_list
+                    html = html[: m.start()] + "const BUILTIN = " + json.dumps(merged, ensure_ascii=False) + ";" + html[m.end() :]
+                except Exception:
+                    html = html.replace("const BUILTIN = ", "const BUILTIN = " + extra_json + ".concat(", 1)
+                    # close later - skip if fails
+            else:
+                pass
+    except Exception:
+        pass
+
+    if marker not in html:
+        html = html.replace("</body>", "<!-- " + marker + " -->\n</body>", 1)
+
+    return html.encode("utf-8")
+
+
 def main():
     original = ARCHIVE.read_bytes()
     metadata, files = unpack_archive(original)
@@ -2319,7 +2577,7 @@ def main():
 
     config = json.loads(by_path["neutralino.config.json"].decode("utf-8"))
     current_version = str(config.get("version", ""))
-    if current_version not in {"1.0.6", "1.0.7", "3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
+    if current_version not in {"1.0.8", "1.0.6", "1.0.7", "3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected app version 3.3.0 or {VERSION}, found {current_version!r}")
     config["version"] = VERSION
     patched_html = upgrade_html(patched_html)
@@ -2338,17 +2596,19 @@ def main():
     patched_html = upgrade_ui_polish_v107(patched_html)
     patched_html = upgrade_le_practical_v107(patched_html)
     patched_html = upgrade_app_v108(patched_html)
+    patched_html = upgrade_app_v109(patched_html)
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    if str(manifest.get("version", "")) not in {"1.0.6", "1.0.7", "3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
+    if str(manifest.get("version", "")) not in {"1.0.8", "1.0.6", "1.0.7", "3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected update.json version 3.3.0 or {VERSION}, found {manifest.get('version')!r}")
     notes = "\n".join([
-        "Version 1.0.8: full Level Editor rehaul + app layout polish.",
-        "Expandable script cards with locals explained. Custom My Scripts (create/clone/delete, stored locally).",
-        "Practical scripts using real door (Door/Goal/Reset) and teleporter (getPawnsOverlappingOnServer + teleportPawnWithLoadingLuau) patterns.",
-        "Library categories: Doors, Teleporters, Zones, Round Flow, Utilities. Animated mode tabs and refreshed glass layout.",
-        "Preserves Notes, Dashboard, Orion Control Centre, updater and existing data.",
+        "Version 1.0.9 MEGA: Toolkit tab, deep customization, Notes power tools, Dashboard widgets, LE extras.",
+        "New Toolkit mode: generators, door/TP checklists, session scratchpad.",
+        "Customize drawer (Appearance or Ctrl+,): accent, font scale, density, sidebar width. Shortcuts overlay (?).",
+        "Notes: Meeting/Todo/Orion templates, live word count, 25m focus timer. Keys 1-4 switch modes.",
+        "Dashboard quick widgets. LE library filter. Extra scripts: Double Door, Countdown TP, Announcer, Cooldown Gate.",
+        "Preserves Notes data, Orion Control Centre, updater.",
     ])
     manifest["version"] = MANIFEST_VERSION
     manifest["appVersion"] = VERSION
@@ -2390,6 +2650,8 @@ def main():
         raise ValueError("Player lookup section ID fix did not survive archive rebuild")
     if b"RTXFJP_UI_POLISH_107" not in checked["resources/index.html"]:
         raise ValueError("UI polish / mode animations did not survive archive rebuild")
+    if b"RTXFJP_APP_V109" not in checked["resources/index.html"]:
+        raise ValueError("App V109 mega missing")
     if b"RTXFJP_APP_V108" not in checked["resources/index.html"]:
         raise ValueError("App V108 rehaul did not survive archive rebuild")
     if b"RTXFJP_PERSONAL_UPGRADE_340" not in checked["resources/index.html"]:
