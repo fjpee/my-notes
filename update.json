@@ -1,5 +1,5 @@
 {
-  "version": "1.0.17",
-  "appVersion": "1.0.17",
-  "notes": "Version 1.0.17\n\n\u2022 Sci-fi skin on Appearance / App Hub / Updates modals\n\u2022 Fixed double Appearance + Customize popups\n\u2022 Patch notes readable short lines\n\u2022 Save Settings for audio + motion prefs\n\u2022 Stronger overall HUD / layout"
+  "version": "1.0.18",
+  "appVersion": "1.0.18",
+  "notes": "Version 1.0.18\n\n\u2022 Orion Drift logos in sidebar + Control Centre\n\u2022 Full sci-fi reskin (brand rail, HUD frames, CRT wipe)\n\u2022 Gradient/wordmark watermark on Dashboard\n\u2022 Short patch notes + previous Settings fixes"
 }
