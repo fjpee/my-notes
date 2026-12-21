@@ -1,5 +1,5 @@
 {
   "version": "1.0.7",
   "appVersion": "1.0.7",
-  "notes": "Version 1.0.7: animated mode switches + Level Editor direction update.\nNotes / Dashboard / Level Editor tabs now fade and slide when switching.\nLevel Editor is being refocused on practical day-to-day scripts (doors, teleporters, zones, round flow, utilities) that follow the same pattern as the working Main Script.\nPreserves Notes, Dashboard, Orion Control Centre, updater, workspace drafts and existing app data."
+  "notes": "Version 1.0.7: animated mode switches + practical Level Editor scripts.\nNotes / Dashboard / Level Editor tabs now fade and slide when switching.\nReplaced the previous game-mode library with practical scripts: Full Door, Proximity Auto Door, Full Teleporter, Two-Way Teleporter, Kill/Reset Zone, Team Only Zone, Round Timer + Start Button, Checkpoint Route, Team Assign Buttons, Sound+HUD Trigger, Score Giver Button.\nAll scripts follow the Main Script pattern (typed refs, one BeginPlay, server .Listen, null checks, HUD feedback).\nPreserves Notes, Dashboard, Orion Control Centre, updater and existing app data."
 }
