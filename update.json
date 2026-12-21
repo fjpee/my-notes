@@ -1,5 +1,5 @@
 {
-  "version": "1.0.20",
-  "appVersion": "1.0.20",
-  "notes": "Version 1.0.20 \u2014 RTXFjp's Utilities\n\n\u2022 Region chips actually filter busy stations (online-only per region)\n\u2022 Removed duplicate RTXFjp labels in sidebar brand\n\u2022 Old Appearance popup disabled; new Appearance card inside Settings\n\u2022 Save all settings includes appearance + region\n\u2022 Accent / effects / density controls"
+  "version": "1.0.21",
+  "appVersion": "1.0.21",
+  "notes": "Version 1.0.21 \u2014 stability\n\n\u2022 Fixed Level Editor nav leaking into main sidebar\n\u2022 Accent colour swatches visible again\n\u2022 Region filter click handling hardened\n\u2022 Version badge corrected\n\u2022 Old LE layout injector disabled"
 }
