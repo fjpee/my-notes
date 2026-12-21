@@ -1,5 +1,5 @@
 {
   "version": "1.0.11",
   "appVersion": "1.0.11",
-  "notes": "Version 1.0.11\n\n\u2022 Toolkit tab opens (click wiring fixed for real)\n\u2022 Dashboard easier: big top buttons for Fleet, Roles, Host, Level Editor, Toolkit, Notes\n\u2022 Toolkit panel shows correctly\n\nPlease update."
+  "notes": "Version 1.0.10: Toolkit open fix + easier Dashboard.\nToolkit tab now opens reliably (click wiring + stronger layout CSS).\nDashboard gets big simple action buttons at the top (Fleet, Roles, Host, LE, Toolkit, Notes).\nKeeps 1.0.9 Toolkit tools, customization, Notes templates, and LE library."
 }
