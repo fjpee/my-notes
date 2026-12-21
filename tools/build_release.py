@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
-VERSION = "1.0.9"
+VERSION = "1.0.10"
 # The one-time 3.10.x compatibility bridge is complete; publish the actual app version.
 MANIFEST_VERSION = VERSION
 
@@ -1823,7 +1823,7 @@ def upgrade_le_scripts_v106(html_bytes: bytes) -> bytes:
     html = html_bytes.decode("utf-8")
     marker = "RTXFJP_LE_MODES_106"
     # Later rehauls supersede 1.0.6 game modes
-    if "RTXFJP_LE_PRACTICAL_107" in html or "RTXFJP_APP_V108" in html or "RTXFJP_APP_V109" in html:
+    if "RTXFJP_LE_PRACTICAL_107" in html or "RTXFJP_APP_V108" in html or "RTXFJP_APP_V109" in html or "RTXFJP_APP_V110" in html:
         return html_bytes
     if html.count(marker) == 2:
         return html_bytes
@@ -2559,6 +2559,138 @@ body.mega109{background:radial-gradient(1000px 500px at 0% 0%,color-mix(in srgb,
     return html.encode("utf-8")
 
 
+
+def upgrade_app_v110(html_bytes: bytes) -> bytes:
+    """1.0.10: fix Toolkit open, easier Dashboard, more polish."""
+    import re
+    html = html_bytes.decode("utf-8")
+    marker = "RTXFJP_APP_V110"
+    if marker in html:
+        return html_bytes
+
+    css = """
+/* RTXFJP_APP_V110 */
+.app.mode-tool{grid-template-columns:var(--sidebar-w,230px) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+.app.mode-tool .listp,
+.app.mode-tool .edp,
+.app.mode-tool .dashp,
+.app.mode-tool .levelp{display:none!important}
+.app.mode-tool .toolp{display:flex!important;flex-direction:column;min-height:0;overflow:auto;padding:18px;gap:14px;grid-column:2 / -1}
+.toolp{display:none}
+.app:not(.mode-tool) .toolp{display:none!important}
+.app.is-switching .toolp{opacity:0;transform:translateY(8px);transition:opacity .26s ease,transform .26s ease}
+.app.mode-tool:not(.is-switching) .toolp{opacity:1;transform:none}
+.dash-easy{display:flex;flex-direction:column;gap:14px}
+.dash-easy-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.dash-easy-btn{appearance:none;border:1px solid var(--line);background:rgba(0,0,0,.22);border-radius:14px;padding:16px 14px;text-align:left;cursor:pointer;color:var(--text);transition:border-color .15s,transform .15s,background .15s}
+.dash-easy-btn:hover{border-color:color-mix(in srgb,var(--accent,#6ea8fe) 55%,var(--line));transform:translateY(-1px);background:rgba(110,168,254,.08)}
+.dash-easy-btn strong{display:block;font-size:14px;margin-bottom:4px}
+.dash-easy-btn span{font-size:12px;color:var(--muted);line-height:1.35}
+.dash-easy-status{font-size:12px;color:var(--muted);padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.18);border:1px solid var(--line)}
+"""
+    if "</style>" in html:
+        html = html.replace("</style>", css + "\n</style>", 1)
+
+    # Reliable mode tab wiring via delegation + explicit tool listener
+    boot = r"""
+<script>
+/* RTXFJP_APP_V110 */
+(function(){
+  function wireModes(){
+    const tabs=document.querySelector(".mode-tabs");
+    if(tabs && !tabs.dataset.v110){
+      tabs.dataset.v110="1";
+      tabs.addEventListener("click", function(e){
+        const b=e.target && e.target.closest && e.target.closest("button[data-mode]");
+        if(!b) return;
+        const mode=b.getAttribute("data-mode");
+        if(typeof setMode==="function") setMode(mode==="notes"?"notes":mode);
+      });
+    }
+    const t=document.getElementById("modeTool");
+    if(t && !t.dataset.v110){
+      t.dataset.v110="1";
+      t.addEventListener("click", function(e){ e.preventDefault(); if(typeof setMode==="function") setMode("tool"); });
+    }
+    ["modeNotes","modeDash","modeLevel"].forEach(function(id){
+      const el=document.getElementById(id);
+      if(el && !el.dataset.v110b){
+        el.dataset.v110b="1";
+        /* keep existing listeners; delegation above is backup */
+      }
+    });
+  }
+
+  function easyDashboard(){
+    const dash=document.querySelector(".dashp");
+    if(!dash || dash.dataset.easyDash) return;
+    dash.dataset.easyDash="1";
+    const hero=document.createElement("div");
+    hero.className="dash-easy";
+    hero.innerHTML='<div class="dash-easy-status" id="easyDashHint">Dashboard — big buttons first. Scroll for full Orion tools below.</div>'+
+      '<div class="dash-easy-hero">'+
+      '<button type="button" class="dash-easy-btn" data-go="fleet"><strong>Fleet / Stations</strong><span>See servers and who is online</span></button>'+
+      '<button type="button" class="dash-easy-btn" data-go="roles"><strong>Roles</strong><span>Grant player or staff quickly</span></button>'+
+      '<button type="button" class="dash-easy-btn" data-go="host"><strong>Host controls</strong><span>Host toggle and durations</span></button>'+
+      '<button type="button" class="dash-easy-btn" data-go="level"><strong>Level Editor</strong><span>Scripts, doors, teleporters</span></button>'+
+      '<button type="button" class="dash-easy-btn" data-go="tool"><strong>Toolkit</strong><span>Generators and checklists</span></button>'+
+      '<button type="button" class="dash-easy-btn" data-go="notes"><strong>Notes</strong><span>Back to writing</span></button>'+
+      '</div>';
+    dash.insertBefore(hero, dash.firstChild);
+    hero.addEventListener("click", function(e){
+      const b=e.target.closest("[data-go]"); if(!b) return;
+      const go=b.getAttribute("data-go");
+      if(go==="level" && typeof setMode==="function"){ setMode("level"); return; }
+      if(go==="tool" && typeof setMode==="function"){ setMode("tool"); return; }
+      if(go==="notes" && typeof setMode==="function"){ setMode("notes"); return; }
+      // try activate dash sub-tabs by common pane names
+      const map={fleet:["fleet","stations","overview"], roles:["roles","role"], host:["host","controls","config"]};
+      const keys=map[go]||[go];
+      const buttons=Array.from(document.querySelectorAll("#dashTabs button, .dash-tabs button, [data-pane]"));
+      for(const key of keys){
+        const hit=buttons.find(x=>{
+          const p=(x.getAttribute("data-pane")||"")+(x.textContent||"");
+          return p.toLowerCase().includes(key);
+        });
+        if(hit){ hit.click(); break; }
+      }
+    });
+  }
+
+  function boot(){
+    wireModes();
+    easyDashboard();
+    const app=document.getElementById("app");
+    if(app){
+      new MutationObserver(function(){ easyDashboard(); }).observe(app,{attributes:true,attributeFilter:["class"]});
+    }
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+  // also retry shortly in case dashboard mounts late
+  setTimeout(boot, 500);
+  setTimeout(boot, 1500);
+})();
+</script>
+"""
+    if "RTXFJP_APP_V110" not in html:
+        if "</body>" in html:
+            html = html.replace("</body>", boot + "\n<!-- " + marker + " -->\n</body>", 1)
+        else:
+            html += boot + "\n<!-- " + marker + " -->\n"
+
+    # Ensure modeTool listener string exists in classic place too
+    if 'setMode("tool")' not in html.split("modeLevel").addEventListener if False else html:
+        html = html.replace(
+            '$("#modeLevel").addEventListener("click",()=>setMode("level"));',
+            '$("#modeLevel").addEventListener("click",()=>setMode("level"));\n      if($("#modeTool")) $("#modeTool").addEventListener("click",()=>setMode("tool"));',
+            1,
+        )
+
+    return html.encode("utf-8")
+
+
+
 def main():
     original = ARCHIVE.read_bytes()
     metadata, files = unpack_archive(original)
@@ -2577,7 +2709,7 @@ def main():
 
     config = json.loads(by_path["neutralino.config.json"].decode("utf-8"))
     current_version = str(config.get("version", ""))
-    if current_version not in {"1.0.8", "1.0.6", "1.0.7", "3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
+    if current_version not in {"1.0.9", "1.0.8", "1.0.6", "1.0.7", "3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected app version 3.3.0 or {VERSION}, found {current_version!r}")
     config["version"] = VERSION
     patched_html = upgrade_html(patched_html)
@@ -2597,18 +2729,17 @@ def main():
     patched_html = upgrade_le_practical_v107(patched_html)
     patched_html = upgrade_app_v108(patched_html)
     patched_html = upgrade_app_v109(patched_html)
+    patched_html = upgrade_app_v110(patched_html)
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    if str(manifest.get("version", "")) not in {"1.0.8", "1.0.6", "1.0.7", "3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
+    if str(manifest.get("version", "")) not in {"1.0.9", "1.0.8", "1.0.6", "1.0.7", "3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected update.json version 3.3.0 or {VERSION}, found {manifest.get('version')!r}")
     notes = "\n".join([
-        "Version 1.0.9 MEGA: Toolkit tab, deep customization, Notes power tools, Dashboard widgets, LE extras.",
-        "New Toolkit mode: generators, door/TP checklists, session scratchpad.",
-        "Customize drawer (Appearance or Ctrl+,): accent, font scale, density, sidebar width. Shortcuts overlay (?).",
-        "Notes: Meeting/Todo/Orion templates, live word count, 25m focus timer. Keys 1-4 switch modes.",
-        "Dashboard quick widgets. LE library filter. Extra scripts: Double Door, Countdown TP, Announcer, Cooldown Gate.",
-        "Preserves Notes data, Orion Control Centre, updater.",
+        "Version 1.0.10: Toolkit open fix + easier Dashboard.",
+        "Toolkit tab now opens reliably (click wiring + stronger layout CSS).",
+        "Dashboard gets big simple action buttons at the top (Fleet, Roles, Host, LE, Toolkit, Notes).",
+        "Keeps 1.0.9 Toolkit tools, customization, Notes templates, and LE library.",
     ])
     manifest["version"] = MANIFEST_VERSION
     manifest["appVersion"] = VERSION

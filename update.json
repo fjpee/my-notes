@@ -1,5 +1,5 @@
 {
-  "version": "1.0.9",
-  "appVersion": "1.0.9",
-  "notes": "Version 1.0.9 MEGA: Toolkit tab, deep customization, Notes power tools, Dashboard widgets, LE extras.\nNew Toolkit mode: generators, door/TP checklists, session scratchpad.\nCustomize drawer (Appearance or Ctrl+,): accent, font scale, density, sidebar width. Shortcuts overlay (?).\nNotes: Meeting/Todo/Orion templates, live word count, 25m focus timer. Keys 1-4 switch modes.\nDashboard quick widgets. LE library filter. Extra scripts: Double Door, Countdown TP, Announcer, Cooldown Gate.\nPreserves Notes data, Orion Control Centre, updater."
+  "version": "1.0.10",
+  "appVersion": "1.0.10",
+  "notes": "Version 1.0.10: Toolkit open fix + easier Dashboard.\nToolkit tab now opens reliably (click wiring + stronger layout CSS).\nDashboard gets big simple action buttons at the top (Fleet, Roles, Host, LE, Toolkit, Notes).\nKeeps 1.0.9 Toolkit tools, customization, Notes templates, and LE library."
 }
