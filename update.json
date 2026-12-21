@@ -1,5 +1,5 @@
 {
-  "version": "1.0.15",
-  "appVersion": "1.0.15",
-  "notes": "Version 1.0.15\n\n\u2022 Fixed Bridge freeze \u2014 Bridge removed\n\u2022 New Settings tab: Appearance, App Hub, Updates, Export/Import, audio + glitch controls\n\u2022 Sidebar footer actions moved into Settings (tidier)\n\u2022 Stronger glitch (High/Med/Low/Off), ambient loop, louder HUD framing\n\u2022 UI sounds on Dashboard nav (Stations, Players, Roles, etc.) and most buttons"
+  "version": "1.0.16",
+  "appVersion": "1.0.16",
+  "notes": "Version 1.0.16\n\n\u2022 Settings \u2192 About shows patch notes\n\u2022 CRT phosphor wipe transitions (replaces harsh glitch)\n\u2022 More SFX variety including Notes/Pinned/Folders\n\u2022 Sidebar Deck Status panel fills empty left rail\n\u2022 Stronger multi-color sci-fi HUD framing"
 }
