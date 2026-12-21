@@ -1,5 +1,5 @@
 {
-  "version": "1.0.21",
-  "appVersion": "1.0.21",
-  "notes": "Version 1.0.21 \u2014 stability\n\n\u2022 Fixed Level Editor nav leaking into main sidebar\n\u2022 Accent colour swatches visible again\n\u2022 Region filter click handling hardened\n\u2022 Version badge corrected\n\u2022 Old LE layout injector disabled"
+  "version": "1.0.22",
+  "appVersion": "1.0.22",
+  "notes": "Version 1.0.22\n\n\u2022 Level Editor chrome fully hidden outside LE mode (fixes sidebar leak)\n\u2022 Appearance panel only opens when you press Appearance\n\u2022 Removed duplicate Save under Audio \u2014 one Save all settings\n\u2022 CRT retro shell on by default\n\u2022 Settings uses full main column"
 }
