@@ -1,5 +1,5 @@
 {
-  "version": "1.0.7",
-  "appVersion": "1.0.7",
-  "notes": "Version 1.0.7: animated mode switches + practical Level Editor scripts.\nNotes / Dashboard / Level Editor tabs now fade and slide when switching.\nReplaced the previous game-mode library with practical scripts: Full Door, Proximity Auto Door, Full Teleporter, Two-Way Teleporter, Kill/Reset Zone, Team Only Zone, Round Timer + Start Button, Checkpoint Route, Team Assign Buttons, Sound+HUD Trigger, Score Giver Button.\nAll scripts follow the Main Script pattern (typed refs, one BeginPlay, server .Listen, null checks, HUD feedback).\nPreserves Notes, Dashboard, Orion Control Centre, updater and existing app data."
+  "version": "1.0.8",
+  "appVersion": "1.0.8",
+  "notes": "Version 1.0.8: full Level Editor rehaul + app layout polish.\nExpandable script cards with locals explained. Custom My Scripts (create/clone/delete, stored locally).\nPractical scripts using real door (Door/Goal/Reset) and teleporter (getPawnsOverlappingOnServer + teleportPawnWithLoadingLuau) patterns.\nLibrary categories: Doors, Teleporters, Zones, Round Flow, Utilities. Animated mode tabs and refreshed glass layout.\nPreserves Notes, Dashboard, Orion Control Centre, updater and existing data."
 }

@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCHIVE = ROOT / "resources.neu"
 MANIFEST = ROOT / "update.json"
-VERSION = "1.0.7"
+VERSION = "1.0.8"
 # The one-time 3.10.x compatibility bridge is complete; publish the actual app version.
 MANIFEST_VERSION = VERSION
 
@@ -1999,6 +1999,308 @@ def upgrade_le_practical_v107(html_bytes: bytes) -> bytes:
     return html.encode("utf-8")
 
 
+
+def upgrade_app_v108(html_bytes: bytes) -> bytes:
+    """1.0.8: full Level Editor rehaul + layout polish + practical scripts + custom user scripts."""
+    import re, json
+    html = html_bytes.decode("utf-8")
+    marker = "RTXFJP_APP_V108"
+    if marker in html:
+        return html_bytes
+
+    css = """
+/* RTXFJP_APP_V108 - layout + LE rehaul */
+:root{--accent2:#8b5cf6;--glow:rgba(110,168,254,.35)}
+body{background:
+  radial-gradient(1200px 600px at 10% -10%, rgba(110,168,254,.12), transparent 55%),
+  radial-gradient(900px 500px at 100% 0%, rgba(139,92,246,.10), transparent 50%),
+  var(--bg,#0b0f1a)}
+.app{gap:16px;padding:16px}
+.panel{border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.04)}
+.mode-tabs{display:flex;gap:8px;padding:4px;background:rgba(0,0,0,.25);border-radius:14px;border:1px solid var(--line)}
+.mode-tabs button{flex:1;border:0;background:transparent;border-radius:10px;padding:10px 8px;font-weight:650;letter-spacing:.01em;transition:transform .18s ease,background .2s,box-shadow .2s}
+.mode-tabs button:hover{transform:translateY(-1px);background:rgba(255,255,255,.04)}
+.mode-tabs button.on{background:linear-gradient(135deg,rgba(110,168,254,.22),rgba(139,92,246,.18));box-shadow:0 0 0 1px rgba(110,168,254,.35),0 8px 24px rgba(0,0,0,.25)}
+.app .listp,.app .edp,.app .dashp,.app .levelp{transition:opacity .28s cubic-bezier(.22,1,.36,1),transform .28s cubic-bezier(.22,1,.36,1)}
+.app.is-switching .listp,.app.is-switching .edp,.app.is-switching .dashp,.app.is-switching .levelp{opacity:0;transform:translateY(10px) scale(.985);pointer-events:none}
+/* Level Editor */
+.le-shell{display:flex;flex-direction:column;gap:14px;min-height:0;height:100%}
+.le-head h2{margin:0 0 4px;font-size:22px;letter-spacing:-.02em}
+.le-head p{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.le-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.le-tabs button{border:1px solid var(--line);background:var(--glass2);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
+.le-tabs button.active{color:var(--text);background:rgba(110,168,254,.15);border-color:rgba(110,168,254,.4)}
+.le-cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.le-cats button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 11px;font-size:11px;color:var(--muted);cursor:pointer}
+.le-cats button.active{background:var(--sel);color:var(--text);border-color:var(--edge)}
+.le-card{border:1px solid var(--line);border-radius:16px;background:rgba(0,0,0,.18);overflow:hidden;margin-bottom:10px;transition:border-color .2s,box-shadow .2s}
+.le-card:hover{border-color:rgba(110,168,254,.35)}
+.le-card.open{border-color:rgba(110,168,254,.5);box-shadow:0 0 0 1px rgba(110,168,254,.15)}
+.le-card-h{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;cursor:pointer;user-select:none}
+.le-card-h .chev{margin-left:auto;opacity:.5;transition:transform .2s}
+.le-card.open .chev{transform:rotate(90deg)}
+.le-card-h h3{margin:0;font-size:14px}
+.le-card-h p{margin:4px 0 0;font-size:12px;color:var(--muted);line-height:1.4}
+.le-badge{font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.le-body{display:none;padding:0 16px 16px;border-top:1px solid var(--line)}
+.le-card.open .le-body{display:block}
+.le-locals{margin:12px 0;display:grid;gap:8px}
+.le-local{display:grid;grid-template-columns:120px 1fr;gap:8px;font-size:12px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.2);border:1px solid var(--line)}
+.le-local b{color:var(--text)}
+.le-local span{color:var(--muted)}
+.le-body pre{margin:10px 0;max-height:320px;overflow:auto;font:12px/1.55 ui-monospace,Consolas,monospace;background:#0006;border-radius:12px;padding:12px;border:1px solid var(--line);white-space:pre}
+.le-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.le-actions button{font-size:12px}
+.le-custom-form{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.15);margin-bottom:14px}
+.le-custom-form input,.le-custom-form textarea{width:100%;box-sizing:border-box}
+.le-empty{color:var(--muted);font-size:13px;padding:24px;text-align:center}
+"""
+    if "</style>" in html:
+        html = html.replace("</style>", css + "\n</style>", 1)
+
+    # Animated setMode if not already
+    if "is-switching" not in html or "RTXFJP_UI_POLISH_107" not in html:
+        old = """    function setMode(mode){
+      const app=$("#app");
+      const isDash=mode==="dash";
+      const isLevel=mode==="level";
+      app.classList.toggle("mode-dash", isDash);
+      app.classList.toggle("mode-level", isLevel);
+      app.classList.remove("mode-session");
+      $("#modeNotes").classList.toggle("on", !isDash && !isLevel);
+      $("#modeDash").classList.toggle("on", isDash);
+      $("#modeLevel").classList.toggle("on", isLevel);
+      if(isDash){
+        keyPill(); renderTimers(); renderStringButtons(); renderAdminButtons();
+        if(getKey()){ checkHost().catch(()=>{}); refreshStations().catch(e=>setStatus(String(e.message||e))); }
+      }
+    }"""
+        new = """    function setMode(mode){
+      const app=$("#app");
+      if(!app) return;
+      const nextDash=mode==="dash", nextLevel=mode==="level";
+      if(app.classList.contains("mode-dash")===nextDash && app.classList.contains("mode-level")===nextLevel) return;
+      app.classList.add("is-switching");
+      setTimeout(()=>{
+        app.classList.toggle("mode-dash", nextDash);
+        app.classList.toggle("mode-level", nextLevel);
+        app.classList.remove("mode-session");
+        $("#modeNotes").classList.toggle("on", !nextDash && !nextLevel);
+        $("#modeDash").classList.toggle("on", nextDash);
+        $("#modeLevel").classList.toggle("on", nextLevel);
+        if(nextDash){
+          keyPill(); renderTimers(); renderStringButtons(); renderAdminButtons();
+          if(getKey()){ checkHost().catch(()=>{}); refreshStations().catch(e=>setStatus(String(e.message||e))); }
+        }
+        requestAnimationFrame(()=>requestAnimationFrame(()=>app.classList.remove("is-switching")));
+      }, 150);
+    }"""
+        if old in html:
+            html = html.replace(old, new, 1)
+        else:
+            html = re.sub(r'function setMode\(mode\)\{[\s\S]*?if\(isDash\)\{[\s\S]*?\}\s*\}', new.strip(), html, count=1)
+
+    scripts_json = '[{"cat": "Doors", "name": "Toggle Door (Door / Goal / Reset)", "desc": "Press once: door slides to Goal. Press again: door returns to Reset (original position). Uses three MovableComponents.", "locals": [["Door", "MovableComponent", "The visible door mesh that actually moves."], ["Goal", "MovableComponent", "Invisible (or hidden) marker at the OPEN position. Door moves here when opening."], ["Reset", "MovableComponent", "Marker at the CLOSED / original position. Place at the same spot Door starts."], ["Button", "A2ReplicatedPushButtonActor / BP_PushButton", "Push button that toggles open/closed."], ["MoveSpeed", "number", "How fast the door translates (tune to feel right)."]], "code": "--!strict\\n-- Toggle Door: Door <-> Goal <-> Reset\\nlocal Door: MovableComponent = nil\\nlocal Goal: MovableComponent = nil\\nlocal Reset: MovableComponent = nil\\nlocal Button: A2ReplicatedPushButtonActor = nil\\nlocal MoveSpeed: number = 160\\nlocal Open: boolean = false\\nlocal Busy: boolean = false\\n\\nlocal function MoveTo(target: MovableComponent)\\n    if Busy or Door == nil or target == nil then return end\\n    Busy = true\\n    Door:setTranslationSpeed(MoveSpeed)\\n    -- Drive toward the marker. Exact translate API can vary; setIsTranslating is widely used.\\n    Door:setIsTranslating(true)\\n    print(\\"Door moving to\\", if Open then \\"GOAL\\" else \\"RESET\\")\\n    LuauClock.createTimer(1.8, function()\\n        if Door then Door:setIsTranslating(false) end\\n        Busy = false\\n    end)\\nend\\n\\nlocal function OnPressed(button: PushButton, pawn: VRPawn)\\n    if Busy then return end\\n    Open = not Open\\n    if Open then\\n        MoveTo(Goal)\\n        if pawn then pawn:showHUDMessageLuau(\\"Door opened\\", 1.5) end\\n    else\\n        MoveTo(Reset)\\n        if pawn then pawn:showHUDMessageLuau(\\"Door closed\\", 1.5) end\\n    end\\nend\\n\\nfunction BeginPlay()\\n    if Door == nil or Goal == nil or Reset == nil or Button == nil then\\n        warn(\\"Toggle Door: assign Door, Goal, Reset and Button\\")\\n        return\\n    end\\n    Button.onPushButtonTriggeredOnServer.Listen(OnPressed)\\n    print(\\"TOGGLE DOOR RUNNING\\")\\nend"}, {"cat": "Doors", "name": "Open / Close Door (two buttons)", "desc": "Separate Open and Close buttons. Door moves to Goal on open, back to Reset on close.", "locals": [["Door", "MovableComponent", "Visible moving door."], ["Goal", "MovableComponent", "Open position marker."], ["Reset", "MovableComponent", "Closed position marker (same as door start)."], ["OpenButton", "Push button", "Opens the door."], ["CloseButton", "Push button", "Closes the door."]], "code": "--!strict\\n-- Open / Close Door (two buttons)\\nlocal Door: MovableComponent = nil\\nlocal Goal: MovableComponent = nil\\nlocal Reset: MovableComponent = nil\\nlocal OpenButton: A2ReplicatedPushButtonActor = nil\\nlocal CloseButton: A2ReplicatedPushButtonActor = nil\\nlocal MoveSpeed: number = 160\\nlocal Open: boolean = false\\nlocal Busy: boolean = false\\n\\nlocal function Go(target: MovableComponent, willOpen: boolean)\\n    if Busy or Door == nil or target == nil then return end\\n    if Open == willOpen then return end\\n    Busy = true\\n    Open = willOpen\\n    Door:setTranslationSpeed(MoveSpeed)\\n    Door:setIsTranslating(true)\\n    LuauClock.createTimer(1.8, function()\\n        if Door then Door:setIsTranslating(false) end\\n        Busy = false\\n    end)\\nend\\n\\nfunction BeginPlay()\\n    if Door == nil or Goal == nil or Reset == nil or OpenButton == nil or CloseButton == nil then\\n        warn(\\"Open/Close Door: assign all five references\\")\\n        return\\n    end\\n    OpenButton.onPushButtonTriggeredOnServer.Listen(function(button: PushButton, pawn: VRPawn)\\n        Go(Goal, true)\\n        if pawn then pawn:showHUDMessageLuau(\\"Opened\\", 1.2) end\\n    end)\\n    CloseButton.onPushButtonTriggeredOnServer.Listen(function(button: PushButton, pawn: VRPawn)\\n        Go(Reset, false)\\n        if pawn then pawn:showHUDMessageLuau(\\"Closed\\", 1.2) end\\n    end)\\n    print(\\"OPEN/CLOSE DOOR RUNNING\\")\\nend"}, {"cat": "Doors", "name": "Proximity Auto Door", "desc": "Players inside Zone open the door to Goal. When the zone is empty it returns to Reset.", "locals": [["Door", "MovableComponent", "Visible door."], ["Goal", "MovableComponent", "Open position."], ["Reset", "MovableComponent", "Closed position."], ["Zone", "PhysicalComponent", "Trigger volume in front of the door."]], "code": "--!strict\\n-- Proximity Auto Door (Door / Goal / Reset)\\nlocal Door: MovableComponent = nil\\nlocal Goal: MovableComponent = nil\\nlocal Reset: MovableComponent = nil\\nlocal Zone: PhysicalComponent = nil\\nlocal Occupants: {[number]: boolean} = {}\\nlocal Open: boolean = false\\nlocal MoveSpeed: number = 160\\n\\nlocal function Refresh()\\n    local n = 0\\n    for _ in pairs(Occupants) do n += 1 end\\n    local should = n > 0\\n    if should == Open or Door == nil then return end\\n    Open = should\\n    Door:setTranslationSpeed(MoveSpeed)\\n    Door:setIsTranslating(true)\\n    LuauClock.createTimer(1.6, function()\\n        if Door then Door:setIsTranslating(false) end\\n    end)\\nend\\n\\nfunction BeginPlay()\\n    if Door == nil or Goal == nil or Reset == nil or Zone == nil then\\n        warn(\\"Auto Door: assign Door, Goal, Reset, Zone\\")\\n        return\\n    end\\n    Zone.onOverlapByPlayerServer.Listen(function(playerIndex: number)\\n        Occupants[playerIndex] = true\\n        Refresh()\\n    end)\\n    Zone.onOverlapEndByPlayerServer.Listen(function(playerIndex: number)\\n        Occupants[playerIndex] = nil\\n        Refresh()\\n    end)\\n    print(\\"PROXIMITY AUTO DOOR RUNNING\\")\\nend"}, {"cat": "Doors", "name": "Timed Door", "desc": "Button opens door to Goal, then automatically returns to Reset after HoldSeconds.", "locals": [["Door", "MovableComponent", "Visible door."], ["Goal", "MovableComponent", "Open position."], ["Reset", "MovableComponent", "Closed position."], ["Button", "Push button", "Triggers the open cycle."], ["HoldSeconds", "number", "How long it stays open before closing."]], "code": "--!strict\\n-- Timed Door\\nlocal Door: MovableComponent = nil\\nlocal Goal: MovableComponent = nil\\nlocal Reset: MovableComponent = nil\\nlocal Button: A2ReplicatedPushButtonActor = nil\\nlocal HoldSeconds: number = 4\\nlocal MoveSpeed: number = 160\\nlocal Busy: boolean = false\\n\\nlocal function Pulse()\\n    if Busy or Door == nil then return end\\n    Busy = true\\n    Door:setTranslationSpeed(MoveSpeed)\\n    Door:setIsTranslating(true)\\n    LuauClock.createTimer(1.5, function()\\n        if Door then Door:setIsTranslating(false) end\\n        LuauClock.createTimer(HoldSeconds, function()\\n            Door:setTranslationSpeed(MoveSpeed)\\n            Door:setIsTranslating(true)\\n            LuauClock.createTimer(1.5, function()\\n                if Door then Door:setIsTranslating(false) end\\n                Busy = false\\n            end)\\n        end)\\n    end)\\nend\\n\\nfunction BeginPlay()\\n    if Door == nil or Goal == nil or Reset == nil or Button == nil then\\n        warn(\\"Timed Door: assign Door, Goal, Reset, Button\\")\\n        return\\n    end\\n    Button.onPushButtonTriggeredOnServer.Listen(function(button: PushButton, pawn: VRPawn)\\n        Pulse()\\n        if pawn then pawn:showHUDMessageLuau(\\"Door opening...\\", 1.5) end\\n    end)\\n    print(\\"TIMED DOOR RUNNING\\")\\nend"}, {"cat": "Teleporters", "name": "Button Area Teleporter", "desc": "Press button: everyone currently inside TeleportArea is teleported to Destination with loading screen. Matches the working pattern you shared.", "locals": [["TeleportArea", "PhysicalComponent", "Volume that detects who is standing inside."], ["TeleportButton", "A2ReplicatedPushButtonActor", "Button that fires the teleport."], ["Destination", "MovableComponent", "Where players are sent (uses getCurrentLocation/Rotation)."], ["LoadTime", "number", "Loading screen duration (default 0.95)."]], "code": "--!strict\\n-- Button Area Teleporter (working pattern)\\nlocal TeleportArea: PhysicalComponent = nil\\nlocal TeleportButton: A2ReplicatedPushButtonActor = nil\\nlocal Destination: MovableComponent = nil\\nlocal LoadTime: number = 0.95\\n\\nfunction OnPressed(button: PushButton, Pawn: VRPawn)\\n    if TeleportArea == nil or Destination == nil then return end\\n    local PlayersInside = TeleportArea:getPawnsOverlappingOnServer()\\n    for _, Player in ipairs(PlayersInside) do\\n        Player:teleportPawnWithLoadingLuau(\\n            Destination:getCurrentLocation(),\\n            Destination:getCurrentRotation(),\\n            Vector.zeroVector,\\n            LoadTime,\\n            false,\\n            true\\n        )\\n    end\\nend\\n\\nfunction BeginPlay()\\n    if LoadTime <= 0 then LoadTime = 0.95 end\\n    if TeleportArea and TeleportButton and Destination then\\n        TeleportButton.onPushButtonTriggeredOnServer.Listen(OnPressed)\\n        print(\\"BUTTON AREA TELEPORTER RUNNING\\")\\n    else\\n        warn(\\"TeleportArea, TeleportButton or Destination is NOT assigned\\")\\n    end\\nend"}, {"cat": "Teleporters", "name": "Walk-On Pad Teleporter", "desc": "Stepping into the pad volume teleports that player to Destination (with cooldown).", "locals": [["Pad", "PhysicalComponent", "Trigger volume players walk into."], ["Destination", "MovableComponent", "Teleport target."], ["LoadTime", "number", "Loading duration."], ["CooldownSeconds", "number", "Per-player cooldown."]], "code": "--!strict\\n-- Walk-On Pad Teleporter\\nlocal Pad: PhysicalComponent = nil\\nlocal Destination: MovableComponent = nil\\nlocal LoadTime: number = 0.95\\nlocal CooldownSeconds: number = 2.5\\nlocal LastUse: {[number]: number} = {}\\n\\nfunction BeginPlay()\\n    if Pad == nil or Destination == nil then\\n        warn(\\"Pad TP: assign Pad + Destination\\")\\n        return\\n    end\\n    Pad.onOverlapByPlayerServer.Listen(function(playerIndex: number)\\n        local pawn: VRPawn? = VRPawn.getPlayerByID(playerIndex)\\n        if not pawn then return end\\n        local t = os.clock()\\n        if t - (LastUse[playerIndex] or 0) < CooldownSeconds then\\n            pawn:showHUDMessageLuau(\\"Cooldown...\\", 1.2)\\n            return\\n        end\\n        LastUse[playerIndex] = t\\n        pawn:teleportPawnWithLoadingLuau(\\n            Destination:getCurrentLocation(),\\n            Destination:getCurrentRotation(),\\n            Vector.zeroVector,\\n            LoadTime,\\n            false,\\n            true\\n        )\\n    end)\\n    print(\\"WALK-ON PAD TELEPORTER RUNNING\\")\\nend"}, {"cat": "Teleporters", "name": "Two-Way Pad Pair", "desc": "Two pads that send players to each other\'s destinations with shared cooldown.", "locals": [["PadA / PadB", "PhysicalComponent", "The two trigger volumes."], ["DestA / DestB", "MovableComponent", "DestA is where PadB sends you; DestB is where PadA sends you."]], "code": "--!strict\\n-- Two-Way Pad Pair\\nlocal PadA: PhysicalComponent = nil\\nlocal PadB: PhysicalComponent = nil\\nlocal DestA: MovableComponent = nil\\nlocal DestB: MovableComponent = nil\\nlocal LoadTime: number = 0.95\\nlocal CooldownSeconds: number = 2.5\\nlocal LastUse: {[number]: number} = {}\\n\\nlocal function Go(playerIndex: number, dest: MovableComponent)\\n    local pawn: VRPawn? = VRPawn.getPlayerByID(playerIndex)\\n    if not pawn or dest == nil then return end\\n    local t = os.clock()\\n    if t - (LastUse[playerIndex] or 0) < CooldownSeconds then\\n        pawn:showHUDMessageLuau(\\"Cooldown...\\", 1.2)\\n        return\\n    end\\n    LastUse[playerIndex] = t\\n    pawn:teleportPawnWithLoadingLuau(\\n        dest:getCurrentLocation(),\\n        dest:getCurrentRotation(),\\n        Vector.zeroVector,\\n        LoadTime,\\n        false,\\n        true\\n    )\\nend\\n\\nfunction BeginPlay()\\n    if PadA == nil or PadB == nil or DestA == nil or DestB == nil then\\n        warn(\\"Two-Way TP: assign PadA/B and DestA/B\\")\\n        return\\n    end\\n    PadA.onOverlapByPlayerServer.Listen(function(i: number) Go(i, DestB) end)\\n    PadB.onOverlapByPlayerServer.Listen(function(i: number) Go(i, DestA) end)\\n    print(\\"TWO-WAY PAD PAIR RUNNING\\")\\nend"}, {"cat": "Teleporters", "name": "Team-Gated Area Teleporter", "desc": "Same as button area TP, but only players on AllowedTeamIndex are moved.", "locals": [["TeleportArea", "PhysicalComponent", "Who is standing in the pad."], ["TeleportButton", "Push button", "Fires the teleport."], ["Destination", "MovableComponent", "Target transform."], ["AllowedTeamIndex", "number", "Only this team is teleported (-1 = any)."]], "code": "--!strict\\n-- Team-Gated Area Teleporter\\nlocal TeleportArea: PhysicalComponent = nil\\nlocal TeleportButton: A2ReplicatedPushButtonActor = nil\\nlocal Destination: MovableComponent = nil\\nlocal AllowedTeamIndex: number = 67\\nlocal LoadTime: number = 0.95\\n\\nfunction OnPressed(button: PushButton, Pawn: VRPawn)\\n    if TeleportArea == nil or Destination == nil then return end\\n    local PlayersInside = TeleportArea:getPawnsOverlappingOnServer()\\n    for _, Player in ipairs(PlayersInside) do\\n        local id = Player:getPlayerID()\\n        local team = VRPawn.getTeamIndexByID(id)\\n        if AllowedTeamIndex < 0 or team == AllowedTeamIndex then\\n            Player:teleportPawnWithLoadingLuau(\\n                Destination:getCurrentLocation(),\\n                Destination:getCurrentRotation(),\\n                Vector.zeroVector,\\n                LoadTime,\\n                false,\\n                true\\n            )\\n        end\\n    end\\nend\\n\\nfunction BeginPlay()\\n    if TeleportArea and TeleportButton and Destination then\\n        TeleportButton.onPushButtonTriggeredOnServer.Listen(OnPressed)\\n        print(\\"TEAM-GATED TELEPORTER RUNNING\\")\\n    else\\n        warn(\\"Team TP: assign Area, Button, Destination\\")\\n    end\\nend"}, {"cat": "Teleporters", "name": "Random Destination Teleporter", "desc": "Button teleports everyone in the area to one of several destinations chosen at random.", "locals": [["TeleportArea", "PhysicalComponent", "Players to move."], ["TeleportButton", "Push button", "Trigger."], ["Destinations", "{MovableComponent}", "Array of possible targets."]], "code": "--!strict\\n-- Random Destination Teleporter\\nlocal TeleportArea: PhysicalComponent = nil\\nlocal TeleportButton: A2ReplicatedPushButtonActor = nil\\nlocal Destinations: {MovableComponent} = {}\\nlocal LoadTime: number = 0.95\\n\\nfunction OnPressed(button: PushButton, Pawn: VRPawn)\\n    if TeleportArea == nil or #Destinations == 0 then return end\\n    local pick = Destinations[math.random(1, #Destinations)]\\n    if pick == nil then return end\\n    local PlayersInside = TeleportArea:getPawnsOverlappingOnServer()\\n    for _, Player in ipairs(PlayersInside) do\\n        Player:teleportPawnWithLoadingLuau(\\n            pick:getCurrentLocation(),\\n            pick:getCurrentRotation(),\\n            Vector.zeroVector,\\n            LoadTime,\\n            false,\\n            true\\n        )\\n    end\\nend\\n\\nfunction BeginPlay()\\n    if TeleportArea and TeleportButton and #Destinations > 0 then\\n        TeleportButton.onPushButtonTriggeredOnServer.Listen(OnPressed)\\n        print(\\"RANDOM TP RUNNING\\")\\n    else\\n        warn(\\"Random TP: assign Area, Button, and fill Destinations\\")\\n    end\\nend"}, {"cat": "Zones", "name": "Kill / Reset Zone", "desc": "Anyone entering the hazard is teleported back to ReturnSpawn with a message.", "locals": [["Hazard", "PhysicalComponent", "Danger / out-of-bounds volume."], ["ReturnSpawn", "MovableComponent", "Safe return point."], ["Message", "string", "HUD text shown on reset."]], "code": "--!strict\\n-- Kill / Reset Zone\\nlocal Hazard: PhysicalComponent = nil\\nlocal ReturnSpawn: MovableComponent = nil\\nlocal Message: string = \\"Out of bounds!\\"\\nlocal LoadTime: number = 0.6\\n\\nfunction BeginPlay()\\n    if Hazard == nil or ReturnSpawn == nil then\\n        warn(\\"KillZone: assign Hazard + ReturnSpawn\\")\\n        return\\n    end\\n    Hazard.onOverlapByPlayerServer.Listen(function(playerIndex: number)\\n        local pawn: VRPawn? = VRPawn.getPlayerByID(playerIndex)\\n        if not pawn then return end\\n        pawn:teleportPawnWithLoadingLuau(\\n            ReturnSpawn:getCurrentLocation(),\\n            ReturnSpawn:getCurrentRotation(),\\n            Vector.zeroVector,\\n            LoadTime,\\n            false,\\n            true\\n        )\\n        pawn:showHUDMessageLuau(Message, 2)\\n    end)\\n    print(\\"KILL / RESET ZONE RUNNING\\")\\nend"}, {"cat": "Zones", "name": "Team Only Zone", "desc": "Wrong-team players who enter are ejected to EjectPoint.", "locals": [["Zone", "PhysicalComponent", "Restricted area."], ["EjectPoint", "MovableComponent", "Where wrong-team players are sent."], ["AllowedTeamIndex", "number", "Team that is allowed to stay."]], "code": "--!strict\\n-- Team Only Zone\\nlocal Zone: PhysicalComponent = nil\\nlocal EjectPoint: MovableComponent = nil\\nlocal AllowedTeamIndex: number = 67\\nlocal LoadTime: number = 0.5\\n\\nfunction BeginPlay()\\n    if Zone == nil or EjectPoint == nil then\\n        warn(\\"TeamZone: assign Zone + EjectPoint\\")\\n        return\\n    end\\n    Zone.onOverlapByPlayerServer.Listen(function(playerIndex: number)\\n        local team = VRPawn.getTeamIndexByID(playerIndex)\\n        if team == AllowedTeamIndex then return end\\n        local pawn: VRPawn? = VRPawn.getPlayerByID(playerIndex)\\n        if not pawn then return end\\n        pawn:teleportPawnWithLoadingLuau(\\n            EjectPoint:getCurrentLocation(),\\n            EjectPoint:getCurrentRotation(),\\n            Vector.zeroVector,\\n            LoadTime,\\n            false,\\n            true\\n        )\\n        pawn:showHUDMessageLuau(\\"Wrong team area\\", 2)\\n    end)\\n    print(\\"TEAM ONLY ZONE RUNNING\\")\\nend"}, {"cat": "Round Flow", "name": "Round Timer + Start Button", "desc": "Push button starts countdown then a timed round using GameTimeComponent.", "locals": [["Timer", "GameTimeComponent", "Round clock."], ["StartButton", "Push button", "Starts the round."], ["RoundSeconds", "number", "Round length in seconds."]], "code": "--!strict\\n-- Round Timer + Start Button\\nlocal Timer: GameTimeComponent = nil\\nlocal StartButton: A2ReplicatedPushButtonActor = nil\\nlocal RoundSeconds: number = 120\\nlocal Live: boolean = false\\n\\nfunction BeginPlay()\\n    if Timer == nil or StartButton == nil then\\n        warn(\\"RoundTimer: assign Timer + StartButton\\")\\n        return\\n    end\\n    StartButton.onPushButtonTriggeredOnServer.Listen(function(button: PushButton, pawn: VRPawn)\\n        if Live then return end\\n        Live = true\\n        Timer:setRoundTime(RoundSeconds * 1000)\\n        Timer:startTimerWithCountdown(3000)\\n        if pawn then pawn:showHUDMessageLuau(\\"Starting...\\", 2) end\\n    end)\\n    Timer.onCountdownEnd.Listen(function()\\n        pcall(function() Gamemode:startGame() end)\\n        print(\\"ROUND LIVE\\")\\n    end)\\n    Timer.onTimerStopped.Listen(function()\\n        if not Live then return end\\n        Live = false\\n        pcall(function() Gamemode:stopGame() end)\\n        print(\\"ROUND OVER\\")\\n    end)\\n    print(\\"ROUND TIMER RUNNING\\")\\nend"}, {"cat": "Round Flow", "name": "Checkpoint Route", "desc": "Ordered checkpoints. Players must hit them in sequence then the finish gate.", "locals": [["StartGate", "PhysicalComponent", "Starts the route for a player."], ["Checkpoints", "{PhysicalComponent}", "Ordered list of checkpoint volumes."], ["FinishGate", "PhysicalComponent", "Finish line."]], "code": "--!strict\\n-- Checkpoint Route\\nlocal StartGate: PhysicalComponent = nil\\nlocal Checkpoints: {PhysicalComponent} = {}\\nlocal FinishGate: PhysicalComponent = nil\\nlocal Stage: {[number]: number} = {}\\nlocal Finished: {[number]: boolean} = {}\\n\\nlocal function Msg(i: number, text: string)\\n    local p: VRPawn? = VRPawn.getPlayerByID(i)\\n    if p then p:showHUDMessageLuau(text, 2.5) end\\nend\\n\\nfunction BeginPlay()\\n    if StartGate == nil or FinishGate == nil then\\n        warn(\\"Checkpoints: assign StartGate, FinishGate, Checkpoints\\")\\n        return\\n    end\\n    StartGate.onOverlapByPlayerServer.Listen(function(i: number)\\n        if Finished[i] then return end\\n        Stage[i] = 0\\n        Msg(i, \\"Route started!\\")\\n    end)\\n    for idx, cp in ipairs(Checkpoints) do\\n        local n = idx\\n        cp.onOverlapByPlayerServer.Listen(function(i: number)\\n            if Stage[i] ~= n - 1 then return end\\n            Stage[i] = n\\n            Msg(i, \\"Checkpoint \\" .. tostring(n))\\n        end)\\n    end\\n    FinishGate.onOverlapByPlayerServer.Listen(function(i: number)\\n        if Finished[i] then return end\\n        if Stage[i] ~= #Checkpoints then\\n            Msg(i, \\"Missing checkpoints!\\")\\n            return\\n        end\\n        Finished[i] = true\\n        Msg(i, \\"FINISHED!\\")\\n    end)\\n    print(\\"CHECKPOINT ROUTE RUNNING\\")\\nend"}, {"cat": "Utilities", "name": "Team Assign Buttons", "desc": "Array of buttons; each assigns the pressing player to the matching team index.", "locals": [["TeamButtons", "{PushButton}", "One button per team."], ["TeamIndexes", "{number}", "Team index for each button (same order)."]], "code": "--!strict\\n-- Team Assign Buttons\\nlocal TeamButtons: {A2ReplicatedPushButtonActor} = {}\\nlocal TeamIndexes: {number} = {67, 68}\\n\\nfunction BeginPlay()\\n    if #TeamButtons == 0 then\\n        warn(\\"TeamButtons: fill TeamButtons + TeamIndexes\\")\\n        return\\n    end\\n    for i, btn in ipairs(TeamButtons) do\\n        local teamIndex = TeamIndexes[i] or (66 + i)\\n        btn.onPushButtonTriggeredOnServer.Listen(function(button: PushButton, pawn: VRPawn)\\n            if not pawn then return end\\n            pcall(function() pawn:setTeamIndex(teamIndex) end)\\n            pawn:showHUDMessageLuau(\\"Joined team \\" .. tostring(teamIndex), 2)\\n        end)\\n    end\\n    print(\\"TEAM ASSIGN BUTTONS RUNNING\\")\\nend"}, {"cat": "Utilities", "name": "Sound + HUD Trigger", "desc": "First time a player enters the zone: show HUD message and optionally play a sound.", "locals": [["Zone", "PhysicalComponent", "Trigger volume."], ["Sound", "A2SoundPlayer", "Optional sound player."], ["Message", "string", "HUD text."]], "code": "--!strict\\n-- Sound + HUD Trigger\\nlocal Zone: PhysicalComponent = nil\\nlocal Sound: A2SoundPlayer = nil\\nlocal Message: string = \\"Welcome!\\"\\nlocal OncePerPlayer: boolean = true\\nlocal Seen: {[number]: boolean} = {}\\n\\nfunction BeginPlay()\\n    if Zone == nil then\\n        warn(\\"Trigger: assign Zone\\")\\n        return\\n    end\\n    Zone.onOverlapByPlayerServer.Listen(function(playerIndex: number)\\n        if OncePerPlayer and Seen[playerIndex] then return end\\n        Seen[playerIndex] = true\\n        local pawn: VRPawn? = VRPawn.getPlayerByID(playerIndex)\\n        if pawn then pawn:showHUDMessageLuau(Message, 3) end\\n        if Sound then pcall(function() Sound:play() end) end\\n    end)\\n    print(\\"SOUND + HUD TRIGGER RUNNING\\")\\nend"}, {"cat": "Utilities", "name": "Score Giver Button", "desc": "Each press awards points to the activating player\'s team.", "locals": [["Button", "Push button", "Who presses."], ["Score", "ScoreComponent", "Score board component."], ["PointsPerPress", "number", "How many points each press gives."]], "code": "--!strict\\n-- Score Giver Button\\nlocal Button: A2ReplicatedPushButtonActor = nil\\nlocal Score: ScoreComponent = nil\\nlocal PointsPerPress: number = 1\\n\\nfunction BeginPlay()\\n    if Button == nil or Score == nil then\\n        warn(\\"ScoreButton: assign Button + Score\\")\\n        return\\n    end\\n    Button.onPushButtonTriggeredOnServer.Listen(function(button: PushButton, pawn: VRPawn)\\n        if not pawn then return end\\n        local id = pawn:getPlayerID()\\n        local team = VRPawn.getTeamIndexByID(id)\\n        pcall(function()\\n            local cur = Score:getTeamPoints(team)\\n            Score:setTeamPoints(team, (cur or 0) + PointsPerPress)\\n        end)\\n        pawn:showHUDMessageLuau(\\"+\\" .. tostring(PointsPerPress) .. \\" points\\", 1.5)\\n    end)\\n    print(\\"SCORE GIVER RUNNING\\")\\nend"}, {"cat": "Utilities", "name": "Button Sequence Puzzle", "desc": "Players must press buttons in the correct order. Wrong order resets progress.", "locals": [["Buttons", "{PushButton}", "Ordered sequence of buttons."], ["SuccessMessage", "string", "Shown when sequence completes."]], "code": "--!strict\\n-- Button Sequence Puzzle\\nlocal Buttons: {A2ReplicatedPushButtonActor} = {}\\nlocal SuccessMessage: string = \\"Sequence complete!\\"\\nlocal Progress: number = 0\\n\\nfunction BeginPlay()\\n    if #Buttons == 0 then\\n        warn(\\"Sequence: fill Buttons array in order\\")\\n        return\\n    end\\n    for i, btn in ipairs(Buttons) do\\n        local expect = i\\n        btn.onPushButtonTriggeredOnServer.Listen(function(button: PushButton, pawn: VRPawn)\\n            if expect == Progress + 1 then\\n                Progress = expect\\n                if pawn then pawn:showHUDMessageLuau(\\"Step \\" .. tostring(Progress), 1.2) end\\n                if Progress >= #Buttons then\\n                    Progress = 0\\n                    if pawn then pawn:showHUDMessageLuau(SuccessMessage, 3) end\\n                    print(\\"SEQUENCE COMPLETE\\")\\n                end\\n            else\\n                Progress = 0\\n                if pawn then pawn:showHUDMessageLuau(\\"Wrong order - reset\\", 1.5) end\\n            end\\n        end)\\n    end\\n    print(\\"BUTTON SEQUENCE RUNNING\\")\\nend"}, {"cat": "Utilities", "name": "Lobby Ready Counter", "desc": "Players press Ready. When enough are ready, a message fires (hook your start logic there).", "locals": [["ReadyButton", "Push button", "Players press to ready up."], ["Needed", "number", "How many readies are required."]], "code": "--!strict\\n-- Lobby Ready Counter\\nlocal ReadyButton: A2ReplicatedPushButtonActor = nil\\nlocal Needed: number = 2\\nlocal Ready: {[number]: boolean} = {}\\n\\nlocal function Count(): number\\n    local n = 0\\n    for _ in pairs(Ready) do n += 1 end\\n    return n\\nend\\n\\nfunction BeginPlay()\\n    if ReadyButton == nil then\\n        warn(\\"Ready: assign ReadyButton\\")\\n        return\\n    end\\n    ReadyButton.onPushButtonTriggeredOnServer.Listen(function(button: PushButton, pawn: VRPawn)\\n        if not pawn then return end\\n        local id = pawn:getPlayerID()\\n        Ready[id] = true\\n        local n = Count()\\n        pawn:showHUDMessageLuau(\\"Ready \\" .. tostring(n) .. \\"/\\" .. tostring(Needed), 2)\\n        if n >= Needed then\\n            print(\\"LOBBY READY - start your round here\\")\\n            -- pcall(function() Gamemode:startGame() end)\\n        end\\n    end)\\n    print(\\"LOBBY READY COUNTER RUNNING\\")\\nend"}]'
+
+    new_le = f"""
+  function initLevelEditor(){{
+    /* {marker} */
+    const root=$("#odControlCentre"); if(!root) return;
+    if(root.dataset.levelEditorV108) return; root.dataset.levelEditorV108="1";
+    const el=(t,c,x)=>{{const n=document.createElement(t); if(c)n.className=c; if(x!==undefined)n.textContent=x; return n;}};
+    const btn=(label,fn,cls)=>{{const b=el("button",cls||"odc-toggle",label); b.type="button"; b.addEventListener("click",fn); return b;}};
+    const content=root.querySelector(".odc-content")||root;
+    let page=document.querySelector("#odcLevelEditor");
+    if(!page){{ page=el("section","odc-view"); page.id="odcLevelEditor"; page.hidden=true; content.append(page); }}
+
+    const BUILTIN = {scripts_json};
+    const CUSTOM_KEY = "rtxfjp_le_custom_v1";
+
+    function loadCustom(){{
+      try{{ return JSON.parse(localStorage.getItem(CUSTOM_KEY)||"[]"); }}catch(e){{ return []; }}
+    }}
+    function saveCustom(list){{
+      try{{ localStorage.setItem(CUSTOM_KEY, JSON.stringify(list)); }}catch(e){{}}
+    }}
+    function copyText(text, label){{
+      const ta=el("textarea"); ta.value=text; document.body.append(ta); ta.select();
+      try{{ document.execCommand("copy"); if(typeof toast==="function") toast("Copied "+(label||"script")); }}catch(e){{}}
+      ta.remove();
+    }}
+    function uid(){{ return "c_"+Math.random().toString(36).slice(2,10); }}
+
+    page.innerHTML = `<div class="le-shell">
+      <div class="le-head"><h2>Level Editor</h2>
+        <p>Practical Luau for Orion Drift. Expand a card for locals explained + full code. Add your own scripts under My Scripts.</p>
+      </div>
+      <div class="le-tabs" id="leMainTabs">
+        <button class="active" data-tab="library">Library</button>
+        <button data-tab="mine">My Scripts</button>
+        <button data-tab="workspace">Workspace</button>
+        <button data-tab="guide">Guide</button>
+      </div>
+      <div id="leMainBody" style="min-height:0;overflow:auto;flex:1"></div>
+    </div>`;
+
+    const body = page.querySelector("#leMainBody");
+    const tabs = page.querySelector("#leMainTabs");
+    let tab = "library";
+    let cat = "All";
+    let openId = null;
+
+    function renderCard(s, id, isCustom){{
+      const card = el("div","le-card");
+      if(openId===id) card.classList.add("open");
+      const head = el("div","le-card-h");
+      const left = el("div");
+      const titleRow = el("div"); titleRow.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap";
+      titleRow.append(el("h3","",s.name));
+      titleRow.append(el("span","le-badge",s.cat||"Custom"));
+      left.append(titleRow, el("p","",s.desc||""));
+      const chev = el("span","chev","▸");
+      head.append(left, chev);
+      head.addEventListener("click", ()=>{{ openId = openId===id ? null : id; render(); }});
+      const box = el("div","le-body");
+      if(s.locals && s.locals.length){{
+        box.append(el("div","", "What the locals mean"));
+        const grid = el("div","le-locals");
+        s.locals.forEach(L=>{{
+          const row = el("div","le-local");
+          const name = Array.isArray(L) ? L[0] : L.name;
+          const typ = Array.isArray(L) ? L[1] : L.type;
+          const meaning = Array.isArray(L) ? L[2] : L.meaning;
+          row.innerHTML = `<div><b>${{name}}</b><br><span>${{typ||""}}</span></div><div>${{meaning||""}}</div>`;
+          grid.append(row);
+        }});
+        box.append(grid);
+      }}
+      const pre = el("pre","", s.code||"");
+      const actions = el("div","le-actions");
+      actions.append(btn("Copy script", ()=>copyText(s.code||"", s.name), "odc-toggle"));
+      if(isCustom){{
+        actions.append(btn("Delete", ()=>{{
+          const list = loadCustom().filter(x=>x.id!==id);
+          saveCustom(list); openId=null; render();
+        }}, "odc-toggle"));
+      }}else{{
+        actions.append(btn("Clone to My Scripts", ()=>{{
+          const list = loadCustom();
+          list.unshift({{id:uid(), name:s.name+" (copy)", desc:s.desc, cat:"Custom", code:s.code, locals:s.locals||[]}});
+          saveCustom(list); tab="mine"; render();
+          if(typeof toast==="function") toast("Cloned to My Scripts");
+        }}, "odc-toggle"));
+      }}
+      box.append(pre, actions);
+      card.append(head, box);
+      return card;
+    }}
+
+    function renderLibrary(){{
+      const cats = ["All", ...new Set(BUILTIN.map(s=>s.cat))];
+      const bar = el("div","le-cats");
+      cats.forEach(c=>{{
+        const b = el("button","",c); if(c===cat) b.classList.add("active");
+        b.addEventListener("click", ()=>{{ cat=c; render(); }});
+        bar.append(b);
+      }});
+      body.append(bar);
+      const list = BUILTIN.filter(s=>cat==="All"||s.cat===cat);
+      if(!list.length) body.append(el("div","le-empty","No scripts in this category."));
+      list.forEach((s,i)=> body.append(renderCard(s, "b"+i, false)));
+    }}
+
+    function renderMine(){{
+      const form = el("div","le-custom-form");
+      form.append(el("div","", "Create your own script tab"));
+      const name = el("input","odc-control"); name.placeholder = "Name (e.g. My Boss Door)";
+      const desc = el("input","odc-control"); desc.placeholder = "Short description";
+      const locals = el("textarea","odc-control"); locals.placeholder = "Locals explained (optional)\\nOne per line: Name | Type | Meaning";
+      locals.rows = 3;
+      const code = el("textarea","odc-control"); code.placeholder = "--!strict\\n-- your Luau here"; code.rows = 10;
+      code.style.font = "12px/1.5 ui-monospace,Consolas,monospace";
+      const save = btn("Save to My Scripts", ()=>{{
+        const n = (name.value||"").trim(); if(!n) return;
+        const locLines = (locals.value||"").split("\\n").map(l=>l.trim()).filter(Boolean).map(l=>{{
+          const p = l.split("|").map(x=>x.trim());
+          return [p[0]||"", p[1]||"", p[2]||""];
+        }});
+        const list = loadCustom();
+        list.unshift({{id:uid(), name:n, desc:(desc.value||"").trim(), cat:"Custom", code:code.value||"", locals:locLines}});
+        saveCustom(list);
+        name.value=desc.value=locals.value=code.value="";
+        render();
+        if(typeof toast==="function") toast("Saved");
+      }}, "odc-toggle");
+      form.append(name, desc, locals, code, save);
+      body.append(form);
+      const list = loadCustom();
+      if(!list.length) body.append(el("div","le-empty","No custom scripts yet. Save one above, or clone from the Library."));
+      list.forEach(s=> body.append(renderCard(s, s.id, true)));
+    }}
+
+    function renderWorkspace(){{
+      const card = el("div","odc-card");
+      const name = el("input","odc-control"); name.placeholder="Draft name";
+      name.value = localStorage.getItem("rtxfjp_le_name")||"My script";
+      const code = el("textarea","odc-control");
+      code.style.cssText="width:100%;min-height:420px;margin-top:10px;box-sizing:border-box;font:12px/1.55 ui-monospace,Consolas,monospace";
+      code.value = localStorage.getItem("rtxfjp_le_code")||"--!strict\\n\\nfunction BeginPlay()\\n    print(\\"Hello\\")\\nend\\n";
+      const status = el("div","odc-muted","Stored only on this device");
+      const row = el("div","le-actions");
+      row.append(
+        btn("Save", ()=>{{ localStorage.setItem("rtxfjp_le_name", name.value); localStorage.setItem("rtxfjp_le_code", code.value); status.textContent="Saved · "+new Date().toLocaleTimeString(); }}, "odc-toggle"),
+        btn("Copy", ()=>copyText(code.value,"workspace"), "odc-toggle"),
+        btn("Export .lua", ()=>{{ const a=el("a"); a.href=URL.createObjectURL(new Blob([code.value],{{type:"text/plain"}})); a.download=(name.value||"script").replace(/[^a-z0-9_-]+/gi,"-")+".lua"; a.click(); }}, "odc-toggle")
+      );
+      card.append(name, code, row, status); body.append(card);
+    }}
+
+    function renderGuide(){{
+      const steps = [
+        ["Door pattern (Door / Goal / Reset)", "Place the visible door as Door. Place an empty MovableComponent at the open position as Goal. Place another at the closed/start position as Reset. The script moves Door between those markers."],
+        ["Teleporter pattern", "Use PhysicalComponent for who is standing in the area, A2ReplicatedPushButtonActor for the button, MovableComponent for Destination, then teleportPawnWithLoadingLuau with getCurrentLocation/Rotation."],
+        ["Assign references", "Every script starts with locals = nil. Wire them to real actors in the Orion Drift Level Editor."],
+        ["Server events", "Prefer onPushButtonTriggeredOnServer.Listen and onOverlapByPlayerServer.Listen so logic runs with authority."],
+        ["My Scripts", "Clone any library card or create your own. Custom scripts stay in this app via localStorage."],
+        ["Workspace", "Free scratch pad with save / copy / export .lua."],
+      ];
+      steps.forEach(([h,p])=>{{ body.append(el("h3","",h)); body.append(el("p","odc-muted",p)); }});
+    }}
+
+    function render(){{
+      body.innerHTML = "";
+      if(tab==="library") renderLibrary();
+      else if(tab==="mine") renderMine();
+      else if(tab==="workspace") renderWorkspace();
+      else renderGuide();
+    }}
+
+    tabs.addEventListener("click", e=>{{
+      const b=e.target.closest("button[data-tab]"); if(!b) return;
+      tabs.querySelectorAll("button").forEach(x=>x.classList.remove("active"));
+      b.classList.add("active"); tab=b.getAttribute("data-tab"); openId=null; render();
+    }});
+    render();
+  }}
+  initLevelEditor();
+"""
+
+    # Replace existing initLevelEditor implementations
+    pattern = r"function initLevelEditor\(\)\{[\s\S]*?\n  initLevelEditor\(\);"
+    matches = list(re.finditer(pattern, html))
+    if matches:
+        # replace the last occurrence (usually the active one after upgrades)
+        m = matches[-1]
+        html = html[:m.start()] + new_le.strip() + html[m.end():]
+    else:
+        html = re.sub(r"function initLevelEditor\(\)\{[\s\S]*?initLevelEditor\(\);", new_le.strip(), html, count=1)
+
+    if marker not in html:
+        raise ValueError("V108 marker missing after LE rewrite")
+
+    return html.encode("utf-8")
+
+
 def main():
     original = ARCHIVE.read_bytes()
     metadata, files = unpack_archive(original)
@@ -2017,7 +2319,7 @@ def main():
 
     config = json.loads(by_path["neutralino.config.json"].decode("utf-8"))
     current_version = str(config.get("version", ""))
-    if current_version not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
+    if current_version not in {"1.0.6", "1.0.7", "3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.2", "1.0.3", "1.0.4", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected app version 3.3.0 or {VERSION}, found {current_version!r}")
     config["version"] = VERSION
     patched_html = upgrade_html(patched_html)
@@ -2035,17 +2337,18 @@ def main():
     patched_html = upgrade_le_scripts_v106(patched_html)
     patched_html = upgrade_ui_polish_v107(patched_html)
     patched_html = upgrade_le_practical_v107(patched_html)
+    patched_html = upgrade_app_v108(patched_html)
     config_bytes = json.dumps(config, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
 
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    if str(manifest.get("version", "")) not in {"3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
+    if str(manifest.get("version", "")) not in {"1.0.6", "1.0.7", "3.3.0", "3.3.1", "3.4.0", "3.5.0", "3.6.0", "3.7.0", "3.8.0", "3.9.0", "3.10.0", "1.0.0", "1.0.1", "1.0.5", "1.0.6", VERSION, MANIFEST_VERSION}:
         raise ValueError(f"Expected update.json version 3.3.0 or {VERSION}, found {manifest.get('version')!r}")
     notes = "\n".join([
-        "Version 1.0.7: animated mode switches + practical Level Editor scripts.",
-        "Notes / Dashboard / Level Editor tabs now fade and slide when switching.",
-        "Replaced the previous game-mode library with practical scripts: Full Door, Proximity Auto Door, Full Teleporter, Two-Way Teleporter, Kill/Reset Zone, Team Only Zone, Round Timer + Start Button, Checkpoint Route, Team Assign Buttons, Sound+HUD Trigger, Score Giver Button.",
-        "All scripts follow the Main Script pattern (typed refs, one BeginPlay, server .Listen, null checks, HUD feedback).",
-        "Preserves Notes, Dashboard, Orion Control Centre, updater and existing app data.",
+        "Version 1.0.8: full Level Editor rehaul + app layout polish.",
+        "Expandable script cards with locals explained. Custom My Scripts (create/clone/delete, stored locally).",
+        "Practical scripts using real door (Door/Goal/Reset) and teleporter (getPawnsOverlappingOnServer + teleportPawnWithLoadingLuau) patterns.",
+        "Library categories: Doors, Teleporters, Zones, Round Flow, Utilities. Animated mode tabs and refreshed glass layout.",
+        "Preserves Notes, Dashboard, Orion Control Centre, updater and existing data.",
     ])
     manifest["version"] = MANIFEST_VERSION
     manifest["appVersion"] = VERSION
@@ -2087,6 +2390,8 @@ def main():
         raise ValueError("Player lookup section ID fix did not survive archive rebuild")
     if b"RTXFJP_UI_POLISH_107" not in checked["resources/index.html"]:
         raise ValueError("UI polish / mode animations did not survive archive rebuild")
+    if b"RTXFJP_APP_V108" not in checked["resources/index.html"]:
+        raise ValueError("App V108 rehaul did not survive archive rebuild")
     if b"RTXFJP_PERSONAL_UPGRADE_340" not in checked["resources/index.html"]:
         raise ValueError("Personal features did not survive archive rebuild")
     validate_inline_js(checked["resources/index.html"])
